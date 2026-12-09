@@ -1,0 +1,15 @@
+{
+  "name": "Dustbin",
+  "manufacturer": "iridescence",
+  "version": "0.19.3",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "IrDb",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "file32": "VST/dustbin-arm32.so",
+  "file64": "VST/dustbin-arm64.so",
+  "description": "Runs norns scripts (Lua, softcut, SuperCollider engines) on the MPC as an audio effect. 37 open-source scripts included; add more in MPC Documents/Dustbin/code. Not affiliated with monome.",
+  "license": "GPL-3.0-or-later"
+}

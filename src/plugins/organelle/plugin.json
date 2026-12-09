@@ -1,0 +1,15 @@
+{
+  "name": "Pd Patch Host",
+  "manufacturer": "iridescence",
+  "version": "0.1.2",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "IrPd",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "file32": "VST/pd-patch-host-arm32.so",
+  "file64": "VST/pd-patch-host-arm64.so",
+  "description": "Runs Organelle-format Pure Data patches on the MPC as an audio effect (libpd), with the Organelle's controls on the touchscreen. 100 open-source patches included. Not affiliated with Critter & Guitari.",
+  "license": "GPL-3.0-or-later"
+}

@@ -1,0 +1,11 @@
+{
+  "kit": "cyan",
+  "pages": [
+    { "name": "LOOPBACK",
+      "controls": [
+        { "param": "Source", "widget": "slider" },
+        { "param": "Status", "widget": "slider" },
+        { "param": "Level", "widget": "knob" }
+      ] }
+  ]
+}

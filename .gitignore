@@ -1,0 +1,31 @@
+# research clones: third-party code and unlicensed scripts, local use only (LICENSING.md §3)
+/upstream/
+# PoC outputs and build products
+poc/lua-boot/out/
+poc/lua-boot/out-catalog/
+poc/display-probe/build/
+poc/third_party/lua-5.3.6/
+.DS_Store
+poc/display-probe/dist/
+src/scsynth/out/
+poc/device-bench/bin/*
+!poc/device-bench/bin/SHA256SUMS
+# plugin build trees and packages (they hold the bundled community scripts: personal use only, never committed)
+src/plugins/*/build/
+src/plugins/*/dist/
+src/plugins/*/build-personal/
+src/plugins/*/dist-personal/
+src/plugins/*/host_sim.wav
+*.wav
+*.pyc
+__pycache__/
+# third-party clones the builds read from (pins in SETUP below / ROADMAP M0): concurrentqueue 593df78
+poc/third_party/concurrentqueue/
+# Organelle port: libpd builds and the desktop runtime CLI
+src/pdlib/out/
+src/organelle/out/
+src/plugins/*/releases/
+# the zig toolchain and host_sim the builds share (tools/upstream/fetch.sh; may be links to another SDK checkout)
+.cache/
+# catalogue release assets (tools/release.sh)
+/release/

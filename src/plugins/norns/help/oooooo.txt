@@ -1,0 +1,25 @@
+OOOOOO - QUICK REFERENCE  (from the oooooo README and header, @infinitedigits)
+six digital tape loops
+
+ENCODERS
+E1: select loop (all the way right: the "A" loop, quick menus for all loops)
+E2: select parameter (all the way left = tape mode, the sunglasses)
+E3: change the selected parameter
+
+TAPE MODE (E2 fully left)
+K1+K3: prime recording (waits for the input to cross the threshold)
+K1+K3 again: record now
+K3: play   K2: stop   K2 again: reset
+K1+K2: clear   K1+K2 again: reset
+"A" loop: E2 picks a quick menu, K3 activates it
+
+PARAMETERS
+startup: load / play loops at startup, random lfos, start length (beats)
+recording: pre/rec levels, rec thresh (priming sensitivity), rec thru loops,
+  stop rec after (passes)
+save/load: the whole state including recordings
+all loops: pause lfos, destruction (slow decay), ramp volume, randomize on reset
+loop X: every lfo of that loop, crossfade, trigger mappings
+
+IDEAS (README): "dangerous delay": pre and rec level 0.5, stop rec after = max,
+then on the A loop: rand lfo, tape mode, K1+K3 records on all loops

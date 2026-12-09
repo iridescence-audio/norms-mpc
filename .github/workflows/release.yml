@@ -1,0 +1,90 @@
+# Build, test and publish one plugin's release from a tag: dustbin-vX.Y.Z, pd-patch-host-vX.Y.Z or loopback-vX.Y.Z.
+# The tag's version must equal the plugin's plugin.json version. Run by hand (workflow_dispatch) to build and check
+# without publishing; the zips are then kept as the run's artifacts.
+name: release
+
+on:
+  push:
+    tags: ['dustbin-v*', 'pd-patch-host-v*', 'loopback-v*']
+  workflow_dispatch:
+    inputs:
+      plugin:
+        description: 'dustbin, pd-patch-host or loopback'
+        required: true
+        default: dustbin
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Which plugin
+        id: p
+        env:
+          INPUT_PLUGIN: ${{ inputs.plugin }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then id=${GITHUB_REF_NAME%-v*}; else id=$INPUT_PLUGIN; fi
+          case "$id" in
+            dustbin) dir=norns ;; pd-patch-host) dir=organelle ;; loopback) dir=loopback ;;
+            *) echo "unknown plugin '$id'"; exit 1 ;;
+          esac
+          ver=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "src/plugins/$dir/plugin.json")
+          name=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["name"])' "src/plugins/$dir/plugin.json")
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$id-v$ver" ]; then
+            echo "tag $GITHUB_REF_NAME does not match plugin.json version $ver"; exit 1
+          fi
+          { echo "id=$id"; echo "dir=$dir"; echo "ver=$ver"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
+
+      - name: Cache third-party sources and zig
+        uses: actions/cache@v4
+        with:
+          path: |
+            upstream
+            .cache/zigenv
+            poc/third_party/concurrentqueue
+          key: upstream-${{ hashFiles('tools/upstream/upstream.lock') }}
+
+      - name: Fetch pinned sources
+        run: tools/upstream/fetch.sh
+
+      - name: Build
+        run: src/plugins/${{ steps.p.outputs.dir }}/build.sh
+
+      - name: Test
+        if: steps.p.outputs.id == 'dustbin'
+        run: src/plugins/norns/test/run_tests.sh
+
+      - name: Release assets (OpenMPC converter and catalogue check)
+        run: tools/release.sh ${{ steps.p.outputs.id }}
+
+      - name: Keep the zips (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.p.outputs.id }}-${{ steps.p.outputs.ver }}
+          path: release/${{ steps.p.outputs.id }}-v${{ steps.p.outputs.ver }}/
+
+      - name: Publish the release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.p.outputs.id }}
+          VER: ${{ steps.p.outputs.ver }}
+          NAME: ${{ steps.p.outputs.name }}
+        run: |
+          d="release/$ID-v$VER"
+          {
+            echo "$NAME $VER, built by this workflow from $GITHUB_SHA."
+            echo
+            echo "Tested on an MPC Live II with MPC OS 3.10.1. Install: copy the folder in the zip into VST2 Plugins,"
+            echo "or use the OpenMPC catalogue. *-mpc-armv7.zip is for Gen1 MPCs, *-mpc-aarch64.zip for Gen2,"
+            echo "*-mpc-sdk.zip is the Akai SDK folder with both."
+            echo
+            echo '```'; cat "$d/SHA256SUMS"; echo '```'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" "$d"/*.zip "$d/SHA256SUMS" --title "$NAME $VER" --notes-file notes.md

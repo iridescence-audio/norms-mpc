@@ -1,0 +1,9 @@
+# script folders shown in the SURFACE list's CORE group (checked on nornsrt and documented); everything else is EXTRA
+cranes
+mlre
+oooooo
+barcode
+reels
+tunnels
+softcut-studies
+awake

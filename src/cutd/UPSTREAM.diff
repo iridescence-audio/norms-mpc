@@ -1,0 +1,422 @@
+--- a/crone/src/SoftcutClient.h
++++ b/src/cutd/crone/SoftcutClient.h
+@@ -12,6 +12,7 @@
+ #include "Client.h"
+ #include "CronePoll.h"
+ #include "Utilities.h"
++#include "spsc_ring.h"
+ 
+ #include "softcut/Softcut.h"
+ #include "softcut/Types.h"
+@@ -22,7 +23,7 @@
+     static constexpr float MaxRate = static_cast<float>(softcut::Resampler::OUT_BUF_FRAMES);
+     static constexpr float MinRate = static_cast<float>(softcut::Resampler::OUT_BUF_FRAMES * -1);
+     enum { MaxBlockFrames = 2048 };
+-    enum { BufFrames = 16777216 };
++    enum { DefaultBufFrames = 16777216 };   // cutd: buffer size is per instance (power of two)
+     enum { NumVoices = 6 };
+     enum { NumBuffers = 2 };
+     typedef enum { SourceAdc = 0 } SourceId;
+@@ -30,13 +31,15 @@
+     typedef Bus<1, MaxBlockFrames> MonoBus;
+ 
+   public:
+-    SoftcutClient();
++    explicit SoftcutClient(size_t bufFrames = DefaultBufFrames);   // cutd: allocates its own buffers
++    ~SoftcutClient();
+ 
+   private:
+     // processors
+     softcut::Softcut<NumVoices> cut;
+     // main buffer
+-    float buf[NumBuffers][BufFrames];
++    float *buf[NumBuffers] = {};   // cutd: heap, zeroed (was 2 x 64 MB inside the object)
++    size_t BufFrames;
+     // buffer index for use with BufDiskWorker
+     int bufIdx[NumBuffers];
+     // busses
+@@ -53,7 +56,17 @@
+     softcut::phase_t quantPhase[NumVoices];
+     float bufDur;
+ 
+-    std::unique_ptr<Poll> phasePoll;
++    std::unique_ptr<Poll> phasePoll;   // cutd: unused (no poll thread); see phaseEvents
++  public:
++    // cutd: per-instance command queue (was the process-global Commands::softcutCommands)
++    Commands commands;
++    // cutd: quantised-phase changes, published by the audio thread once per block (replaces the 1 ms poll thread)
++    struct PhaseEvent { int voice; float phase; };
++    SpscRing<PhaseEvent, 1024> phaseEvents;
++    std::atomic<bool> phaseEventsOn{false};
++    bool buffersOk() const { return buf[0] && buf[1]; }
++    size_t bufferFrames() const { return BufFrames; }
++  private:
+ 
+   private:
+     void process(jack_nframes_t numFrames) override;
+--- a/crone/src/SoftcutClient.cpp
++++ b/src/cutd/crone/SoftcutClient.cpp
+@@ -2,13 +2,13 @@
+ // Created by emb on 11/28/18.
+ //
+ 
+-#include <sndfile.hh>
++// cutd: <sndfile.hh> was included but not used here
+ 
+ #include "BufDiskWorker.h"
+ #include "Commands.h"
+ #include "SoftcutClient.h"
+ 
+-#include "oracle.h"
++#include <cstdlib>
+ 
+ // clamp to upper bound (unsigned int)
+ static inline void clamp(size_t &x, const size_t max) {
+@@ -27,27 +27,25 @@
+     x = std::max(min, std::min(max, x));
+ }
+ 
+-crone::SoftcutClient::SoftcutClient()
+-    : Client<2, 2>("softcut") {
++crone::SoftcutClient::SoftcutClient(size_t bufFrames)
++    : Client<2, 2>("softcut"), BufFrames(bufFrames) {
++    // cutd: buffers on the heap, zeroed as norns gets them from static storage; frames must be a power of two
++    for (auto &b : buf) b = static_cast<float *>(std::calloc(BufFrames, sizeof(float)));
+     for (unsigned int i = 0; i < NumVoices; ++i) {
+         cut.setVoiceBuffer(i, buf[i & 1], BufFrames);
+     }
+     bufIdx[0] = BufDiskWorker::registerBuffer(buf[0], BufFrames);
+     bufIdx[1] = BufDiskWorker::registerBuffer(buf[1], BufFrames);
+ 
+-    phasePoll = std::make_unique<Poll>("softcut/phase");
+-    phasePoll->setCallback([this](const char *path) {
+-        for (int i = 0; i < this->getNumVoices(); ++i) {
+-            if (this->checkVoiceQuantPhase(i)) {
+-                o_poll_callback_softcut_phase(i, this->getQuantPhase(i));
+-            }
+-        }
+-    });
+-    phasePoll->setPeriod(1);
++    // cutd: no phase-poll thread; process() publishes phase changes (phaseEvents)
++}
++
++crone::SoftcutClient::~SoftcutClient() {
++    for (auto &b : buf) { std::free(b); b = nullptr; }
+ }
+ 
+ void crone::SoftcutClient::process(jack_nframes_t numFrames) {
+-    Commands::softcutCommands.handlePending(this);
++    commands.handlePending(this);   // cutd: per-instance queue
+     clearBusses(numFrames);
+     mixInput(numFrames);
+     // process softcuts (overwrites output bus)
+@@ -58,11 +56,25 @@
+     }
+     mixOutput(numFrames);
+     mix.copyTo(sink[0], numFrames);
++    // cutd: the same check crone's 1 ms phase poll ran (checkVoiceQuantPhase), once per block on this thread
++    if (phaseEventsOn.load(std::memory_order_relaxed)) {
++        for (int i = 0; i < NumVoices; ++i)
++            if (checkVoiceQuantPhase(i)) phaseEvents.push({i, static_cast<float>(getQuantPhase(i))});
++    }
+ }
+ 
+ void crone::SoftcutClient::setSampleRate(jack_nframes_t sr) {
+     bufDur = (float)BufFrames / sr;
+     cut.setSampleRate(sr);
++    // cutd: the level/pan/input/feedback ramps were left at their 48 kHz constructor default, so at other rates their
++    // slew times are off by sr/48000. Define CUTD_KEEP_48K_RAMPS to keep norns' behaviour exactly.
++#ifndef CUTD_KEEP_48K_RAMPS
++    for (int v = 0; v < NumVoices; ++v) {
++        outLevel[v].setSampleRate(sr); outPan[v].setSampleRate(sr);
++        for (int ch = 0; ch < 2; ++ch) inLevel[ch][v].setSampleRate(sr);
++        for (int w = 0; w < NumVoices; ++w) fbLevel[v][w].setSampleRate(sr);
++    }
++#endif
+ }
+ 
+ void crone::SoftcutClient::clearBusses(size_t numFrames) {
+--- a/crone/src/Bus.h
++++ b/src/cutd/crone/Bus.h
+@@ -202,7 +202,7 @@
+     }
+ 
+     // mix from mono->stereo bus, with level and pan (equal power)
+-    void panMixEpFrom(Bus<1, BlockSize> a, size_t numFrames, LogRamp &level, LogRamp &pan) {
++    void panMixEpFrom(const Bus<1, BlockSize> &a, size_t numFrames, LogRamp &level, LogRamp &pan) {
+         assert(numFrames < BlockSize);
+         static_assert(NumChannels > 1, "using panMixFrom() on mono bus");
+         float l, c, x;
+--- a/crone/src/Client.h
++++ b/src/cutd/crone/Client.h
+@@ -1,247 +1,38 @@
+-//
+-// Created by emb on 11/28/18.
+-//
+-
+-/*
+- * jack client abstraction
+- *
+- * notice that inputs and outputs are assumed to exist in stereo pairs.
+- * the abstraction of a stereo pair of input ports is called a _sink_.
+- * ... of output ports, a _source_.
+- */
+-
++// cutd replacement for crone/src/Client.h: the same template interface (stereo source/sink pairs, process,
++// setSampleRate, handleCommand) without JACK. A frontend points source/sink at its buffers and calls render().
+ #ifndef CRONE_CLIENT_H
+ #define CRONE_CLIENT_H
+-
+ #include <array>
+-#include <iostream>
+-#include <string>
+-
+-#include <jack/jack.h>
+-#include <sstream>
+-
++#include <cstdint>
+ #include "Commands.h"
++typedef uint32_t jack_nframes_t;
++typedef float jack_default_audio_sample_t;
++struct jack_client_t { uint32_t sr; };
++inline uint32_t jack_get_sample_rate(jack_client_t *c) { return c ? c->sr : 48000; }
+ 
+ namespace crone {
+-
+ template <int NumIns, int NumOuts>
+ class Client {
+-
+-  private:
+-    static_assert(NumIns % 2 == 0, "non-even input count");
+-    static_assert(NumOuts % 2 == 0, "non-even output count");
+-
+-    typedef const jack_default_audio_sample_t *Source[2];
+-    typedef jack_default_audio_sample_t *Sink[2];
+-
+-    std::array<jack_port_t *, NumIns> inPort;
+-    std::array<jack_port_t *, NumOuts> outPort;
+-    const char *name;
+-
++    typedef const float *Source[2];
++    typedef float *Sink[2];
++    jack_client_t self_{48000};
+   protected:
+-    jack_client_t *client{};
+-    std::array<Source, NumIns / 2> source;
+-    std::array<Sink, NumOuts / 2> sink;
+-
+-  private:
+-    // set up pointers for the current buffer
+-    void preProcess(jack_nframes_t numFrames) {
+-        int j = 0;
+-        // FIXME: unroll with template?
+-        for (int i = 0; i < NumIns / 2; ++i) {
+-            source[i][0] = static_cast<const float *>(jack_port_get_buffer(inPort[j++], numFrames));
+-            source[i][1] = static_cast<const float *>(jack_port_get_buffer(inPort[j++], numFrames));
+-        }
+-        j = 0;
+-        for (int i = 0; i < NumOuts / 2; ++i) {
+-            sink[i][0] = static_cast<float *>(jack_port_get_buffer(outPort[j++], numFrames));
+-            sink[i][1] = static_cast<float *>(jack_port_get_buffer(outPort[j++], numFrames));
+-        }
+-    }
+-    // process using our source and sink pointers.
+-    // subclasses must implement this!
++    jack_client_t *client = &self_;
++    std::array<Source, NumIns / 2> source{};
++    std::array<Sink, NumOuts / 2> sink{};
+     virtual void process(jack_nframes_t numFrames) = 0;
+-
+     virtual void setSampleRate(jack_nframes_t sr) = 0;
+-
+   public:
++    explicit Client(const char *) {}
++    virtual ~Client() = default;
+     virtual void handleCommand(Commands::CommandPacket *p) = 0;
+-
+-  private:
+-    //---------------------------------
+-    //--- static handlers for jack API
+-
+-    static int callback(jack_nframes_t numFrames, void *data) {
+-        auto *self = (Client *)(data);
+-        self->preProcess(numFrames);
+-        self->process(numFrames);
+-        return 0;
++    void setup(uint32_t sr) { self_.sr = sr; this->setSampleRate(sr); }
++    uint32_t sampleRate() const { return self_.sr; }
++    // stereo pair 0 in -> stereo pair 0 out; in and out may alias (process() copies the input into its busses first)
++    void render(const float *inL, const float *inR, float *outL, float *outR, uint32_t n) {
++        source[0][0] = inL; source[0][1] = inR; sink[0][0] = outL; sink[0][1] = outR;
++        this->process(n);
+     }
+-    // static handler for shutdown from jack
+-    static void jack_shutdown(void *data) {
+-        (void)data;
+-        // FIXME: nothing to do?
+-    }
+-
+-  public:
+-    virtual void setup() {
+-        using std::cerr;
+-        using std::cout;
+-        using std::endl;
+-        jack_status_t status;
+-        client = jack_client_open(name, JackNoStartServer, &status, nullptr);
+-        if (client == nullptr) {
+-            std::cerr << "jack_client_open() failed; status = " << status << endl;
+-            if (status & JackServerFailed) {
+-                cerr << "unable to connect to JACK server" << endl;
+-            }
+-            throw;
+-        }
+-        if (status & JackServerStarted) {
+-            fprintf(stderr, "JACK server started\n");
+-        }
+-        if (status & JackNameNotUnique) {
+-            name = jack_get_client_name(client);
+-            fprintf(stderr, "unique name `%s' assigned\n", name);
+-        }
+-
+-        jack_set_process_callback(client, Client::callback, this);
+-        jack_on_shutdown(client, jack_shutdown, this);
+-
+-        auto sr = jack_get_sample_rate(client);
+-        std::cout << "engine sample rate: " << sr << std::endl;
+-        this->setSampleRate(sr);
+-
+-        for (int i = 0; i < NumIns; ++i) {
+-            std::ostringstream os;
+-            os << "input_" << (i + 1);
+-            const char *name = os.str().c_str();
+-            inPort[i] = jack_port_register(client, name,
+-                                           JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
+-            if (inPort[i] == nullptr) {
+-                throw std::runtime_error("no inputs available");
+-            }
+-        }
+-
+-        for (int i = 0; i < NumOuts; ++i) {
+-            std::ostringstream os;
+-            os << "output_" << (i + 1);
+-            const char *name = os.str().c_str();
+-            outPort[i] = jack_port_register(client, name,
+-                                            JACK_DEFAULT_AUDIO_TYPE, JackPortIsOutput, 0);
+-            if (outPort[i] == nullptr) {
+-                os << " failed to connect";
+-                throw std::runtime_error(os.str());
+-            }
+-        }
+-    }
+-
+-    void cleanup() {
+-        jack_client_close(client);
+-    }
+-
+-  public:
+-    // NB: alas, we can't call setup() from c-tor because it includes a virtual method call
+-    // setup() will have to be called explicitly after creation
+-    explicit Client(const char *n)
+-        : name(n), client(nullptr) {
+-        std::cout << "constructed Client: " << name << std::endl;
+-    }
+-    virtual ~Client() = default;
+-
+-    void start() {
+-        if (jack_activate(client)) {
+-            throw std::runtime_error("client failed to activate");
+-        }
+-    }
+-
+-    void stop() {
+-        jack_deactivate(client);
+-    }
+-
+-    void connectAdcPorts() {
+-        const char **ports = jack_get_ports(client, nullptr, nullptr,
+-                                            JackPortIsPhysical | JackPortIsOutput);
+-
+-        if (ports == nullptr) {
+-            throw std::runtime_error("no ADC ports found");
+-        }
+-
+-        for (int i = 0; i < NumIns; ++i) {
+-            if (i > 1) {
+-                break;
+-            }
+-            if (jack_connect(client, ports[i], jack_port_name(inPort[i]))) {
+-
+-                std::cerr << "failed to connect input port " << i << std::endl;
+-                throw std::runtime_error("connectAdcPorts() failed");
+-            }
+-        }
+-        free(ports);
+-    }
+-
+-    void connectDacPorts() {
+-        const char **ports = jack_get_ports(client, nullptr, nullptr,
+-                                            JackPortIsPhysical | JackPortIsInput);
+-
+-        if (ports == nullptr) {
+-            throw std::runtime_error("no DAC ports found");
+-        }
+-
+-        for (int i = 0; i < NumOuts; ++i) {
+-            if (i > 1) {
+-                break;
+-            }
+-            if (jack_connect(client, jack_port_name(outPort[i]), ports[i])) {
+-                std::cerr << "failed to connect output port " << i << std::endl;
+-                throw std::runtime_error("failed to connect output port");
+-            }
+-        }
+-        free(ports);
+-    }
+-
+-    //---- getters
+-    const char *getInputPortName(int idx) {
+-        return jack_port_name(inPort[idx]);
+-    }
+-
+-    const char *getOutputPortName(int idx) {
+-        return jack_port_name(outPort[idx]);
+-    }
+-
+-    int getNumSinks() {
+-        return NumIns / 2;
+-    }
+-    int getNumSources() {
+-        return NumOuts / 2;
+-    }
+-
+-    // FIXME: surely there is a cleaner way to use templated class reference parameter, here
+-    template <int N, int M>
+-    bool connect(Client<N, M> *other,
+-                 int sinkIdx, int sourceIdx) {
+-        if (sinkIdx >= this->getNumSinks()) {
+-            std::cerr << "invalid sink index in Client::connect()" << std::endl;
+-            return false;
+-        }
+-        if (sourceIdx >= other->getNumSources()) {
+-            std::cerr << "invalid source index in Client::connect()" << std::endl;
+-            return false;
+-        }
+-        for (int i = 0; i < 2; ++i) {
+-            const int srcPortIdx = sinkIdx * 2 + i;
+-            const int dstPortIdx = sourceIdx * 2 + i;
+-            const char *srcPortName = this->getOutputPortName(srcPortIdx);
+-            const char *dstPortName = other->getInputPortName(dstPortIdx);
+-            if (jack_connect(this->client, srcPortName, dstPortName)) {
+-                std::cerr << "Client::connect(): port failed for channel " << i << std::endl;
+-                return false;
+-            }
+-        }
+-        return true;
+-    }
+ };
+-
+-} // namespace crone
+-
+-#endif // CRONE_CLIENT_H
++}
++#endif

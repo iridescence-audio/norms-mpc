@@ -1,0 +1,42 @@
+# Scripts bundled in the public build (Dustbin): the personal bundle's scripts whose repository carries an open-source
+# licence (MIT, GPL, Unlicense), every library they need included. Each keeps its LICENSE file in the plugin.
+# Left out: no licence (77), CC BY-NC-ND (shfts), or a needed or vendored library without one (nb, nest, cartographer).
+# <kind> <name>: cat = upstream/catalog (Lua/SC files), full = upstream/full (whole project), scripts = upstream/scripts.
+# Pins: tools/upstream/upstream.lock. Checked 2026-12-08.
+cat     cachilders__magpie                  # MIT
+cat     danut007ro__randomizer_typhon       # GPL
+cat     icco__grurder                       # MIT
+cat     jaseknighter__clipper               # GPL
+cat     juhavaaraniemi__giro                # MIT
+cat     keenanmcdonald__descartes           # MIT
+cat     lylepmills__buoys                   # GPL
+cat     markijzerman__tidbit                # GPL
+cat     markwheeler__changes                # GPL
+cat     mattb__beets                        # MIT
+cat     nattog__passthrough                 # GPL
+cat     robmckinnon__pitfalls               # GPL
+cat     schollz__blndr                      # MIT
+cat     schollz__piwip                      # MIT
+cat     schollz__plonky                     # MIT
+cat     schollz__rachim                     # MIT
+cat     tapecanvas__nornsfetch              # GPL
+cat     xmacex__paranibbles                 # GPL
+cat     xmacex__serialism                   # GPL
+cat     BeatRossmy__SuperBrain              # MIT
+cat     JakeCarter__circles                 # MIT
+cat     Not-A-Creative__lamellae            # MIT
+cat     P1505__orbital                      # GPL
+cat     adamstaff__scholastic               # GPL
+cat     cachilders__qfwfq                   # MIT
+cat     echophon__barycenter                # MIT
+cat     echophon__drift                     # MIT
+cat     isabelgk__luck                      # Unlicense
+cat     northern-information__arcologies    # GPL
+cat     markwheeler__molly_the_poly         # GPL
+cat     markwheeler__loom                   # GPL
+cat     millxing__QUENCE                    # MIT
+full    ngwese__tambla                      # MIT
+full    northern-information__u             # GPL
+full    schollz__abacus                     # MIT
+scripts oooooo                              # MIT
+scripts barcode                             # MIT

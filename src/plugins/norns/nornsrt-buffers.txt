@@ -1,0 +1,20 @@
+# softcut buffer size per script: <script name as in the Script list, or its folder> <log2 frames per buffer>
+# 22 = 95 s, 23 = 190 s, 24 = 380 s per buffer at 44.1 kHz (two buffers; 24 = 2 x 64 MB). Default 22.
+# Sizes from COMPATIBILITY.md (the longest loop each script can address).
+cranes 22
+barcode 22
+tunnels 22
+cheat_codes_2 23
+reels 24
+oooooo 24
+mlre 24
+# catalogue scripts with long softcut literals (analysis/catalog.json max_literal_seconds)
+nmSmartyPants 23
+sam 24
+nc03-ds 24
+clcks 24
+piwip 24
+# nc01-drone: the worlds are long recordings (vorpal loads 250 s, others whole files)
+nc01-drone 24
+# wrms: cartographer hard-codes norns' 349.5 s buffer and puts the second wrm at 175 s
+wrms 24

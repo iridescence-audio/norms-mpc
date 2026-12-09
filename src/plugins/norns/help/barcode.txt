@@ -1,0 +1,18 @@
+BARCODE - QUICK REFERENCE  (from the barcode README, @infinitedigits)
+replays one buffer six times at different levels, pans, rates and positions,
+every parameter moved by its own random lfo
+
+KEYS
+hold K1: shift
+K3: start recording   any key: stop recording
+K2: pause lfos
+shift+K2: switch buffer   shift+K3: undo, then clear
+
+ENCODERS
+E1: output level (rec level while recording)
+E2: dial through the parameters   E3: adjust the selected one
+shift+E3: speed of that parameter's lfo
+
+SCREEN: six groups of five lines, one group per voice:
+1 level (L)  2 pan (P)  3 rate (R)  4 direction (D)  5 tape start/end (T)
+the line at the very top is the overall level

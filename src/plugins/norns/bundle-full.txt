@@ -1,0 +1,17 @@
+# Scripts bundled from full clones (upstream/full/<owner>__<repo>, `git clone --depth 1 --recurse-submodules`):
+# projects that need more than their Lua files (submodule libraries, audio, presets, factory data). Personal use on
+# the owner's device; never redistributed. Copied without .git, .github, tests, docs and top-level images.
+# A line "lib <owner>__<repo>" installs a shared library as its own dust/code folder (scripts that require it by
+# that name, as norns users install it from maiden).
+AndrewShike__wrms
+Karolis-Lasys__hs010
+# monome-community__nc01-drone   (left out for now at the owner's request while in development: 124 MB of recordings)
+mpelath__thorns
+ngwese__tambla
+northern-information__u
+nvillar__tetra
+schollz__abacus
+subvertnormality__mosaic
+unit-cell__skylines
+zjb-s__n.kria
+lib sixolet__nb

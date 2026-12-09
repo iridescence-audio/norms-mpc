@@ -1,0 +1,118 @@
+# norns-community repositories bundled into the plugin (personal use on the owner's device; never redistributed).
+# Generated 2026-11-18 from a real-runtime run (nornsrt-cli, 8 s, input + keys + grid + MIDI): 0 Lua errors and
+# 0 unimplemented calls for every listed script. Lua files only (the catalogue clones are sparse).
+TuesdayNightMachines__nmQuadroDubber
+TuesdayNightMachines__nmRain
+TuesdayNightMachines__nmSmartyPants
+andr-ew__iiitoii
+cachilders__magpie
+crimclark__norman
+crimclark__timeparty
+danielrigler__hands
+danielrigler__twins
+danut007ro__randomizer_typhon
+dstroud__dreamsequence
+dwtong__midididi
+frederickk__b-b-b-b-beat
+frederickk__kreislauf
+hanjo-synth__Hiswing
+hanjo-synth__MDPatch
+hanjo-synth__MDScaler
+hanjo-synth__Mnmpatch
+hiddenfields__hpns
+icco__grurder
+icerigger__sweet-bees
+jaseknighter__clipper
+jaseknighter__parrot
+juhavaaraniemi__giro
+junklight__kria_midi
+justmat__bounds
+justmat__larc
+justmat__sam
+keenanmcdonald__descartes
+lukes-anger__jiffy
+lylepmills__buoys
+markijzerman__tidbit
+markwheeler__changes
+mattb__beets
+melocoi__footfoot
+midouest__just-play
+mimetaur__onehanded
+monome-community__nc02-rs
+monome-community__nc03-ds
+mortenwagner__fugarc
+nattog__passthrough
+neauoire__monitor
+neauoire__punchcard
+niksilver__clockabout
+niksilver__midi-review
+nolliegray__muses
+northern-information__gematria
+okyeron__grid-test
+okyeron__hid-demo
+oliviercreurer__patchwork
+robmckinnon__pitfalls
+rwhaling__shfts
+ryleelyman__waver
+schollz__blndr
+schollz__clcks
+schollz__piwip
+schollz__plonky
+schollz__rachim
+sonocircuit__concrete
+sonocircuit__justharmonicon
+sonocircuit__stwnsh
+tapecanvas__nornsfetch
+tehn__blue
+tehn__mlr
+tehn__plasma
+tlubke__shapes
+xmacex__paranibbles
+xmacex__serialism
+yams7457__colorwheel
+zjb-s__sempra
+# PolyPerc scripts (SuperCollider engine through the embedded scsynth, ARM builds): 0 Lua errors in a 10 s run
+21echoes__samsara
+BeatRossmy__SuperBrain
+Dillbo__KoiBoi2
+JakeCarter__circles
+Not-A-Creative__lamellae
+P1505__orbital
+adamstaff__scholastic
+cachilders__qfwfq
+echophon__barycenter
+echophon__drift
+frederickk__noergaard
+isabelgk__luck
+laderast__samthree
+nf__rebound
+northern-information__arcologies
+northern-information__splicer
+sarweiler__zellen
+seajaysec__ingenue
+tehn__awake
+tehn__ribbons
+timothy-taylor__constellations
+tomwaters__breakthrough
+tomwaters__get_in_the_sea
+tomwaters__spirals
+ulf__jala
+# MollyThePoly scripts (SuperCollider engine, sc_engines.cpp): 0 Lua errors in a 10 s run (keys, grid, MIDI).
+# Left out: arp_index (downloads stock prices from the internet), gridstep (Timber), initenere (PolySub).
+markwheeler__molly_the_poly
+Quixotic7__corners
+bryceadams__fibonacci
+crimclark__animator
+itsyourbedtime__fugu
+kasperbauer__metrix
+markwheeler__loom
+millxing__QUENCE
+ypxk__traffic
+# left out after the owner's device test and a full audit (2026-11-18): scripts whose sound is their own
+# SuperCollider engine: amenbreak (AmenBreak1 + sc3-plugins AnalogTape), o-o-o (Odashodasho), zxcvbn (builds its own),
+# graintopia and tapedeck (scinstaller), faeng (Timber); tunnels' passersby-tnl.lua (Passersby)
+# removed by the owner from the script checklist (2026-11-18): 3d, 4-big-knobs, 4CCFader, automs70, beacon, bitebeet, bowering, cc-canvas, clarck, compass, crow_talk, folio, forge, foundry, metronome, midarto, midi-monitor, midiplayer, NARF, nmMelodyMagic, p8, path-trace, tmi, vcr
+# scripts left out of otherwise passing repositories (failed the run): !<repo>/<file>
+!monome-community__nc03-ds/gimbal.lua
+!monome-community__nc03-ds/wards.lua
+!x__tunnels/passersby-tnl.lua

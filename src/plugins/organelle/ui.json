@@ -1,0 +1,22 @@
+{
+  "kit": "cyan",
+  "pages": [
+    { "name": "ORGANELLE",
+      "controls": [
+        { "param": "Knob 1", "widget": "knob" },
+        { "param": "Knob 2", "widget": "knob" },
+        { "param": "Knob 3", "widget": "knob" },
+        { "param": "Knob 4", "widget": "knob" },
+        { "param": "Volume", "widget": "fader" },
+        { "param": "Encoder", "widget": "knob" },
+        { "param": "Patch", "widget": "slider" },
+        { "param": "Status", "widget": "slider" },
+        { "param": "Aux", "widget": "switch" },
+        { "param": "Push", "widget": "switch" },
+        { "param": "Foot", "widget": "switch" },
+        { "param": "MIDI", "widget": "switch" },
+        { "param": "MPC Screen", "widget": "switch" },
+        { "param": "Screen", "widget": "switch" }
+      ] }
+  ]
+}

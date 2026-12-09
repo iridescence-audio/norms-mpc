@@ -1,0 +1,23 @@
+{
+  "kit": "cyan",
+  "pages": [
+    { "name": "NORNS",
+      "controls": [
+        { "param": "E1", "widget": "knob" },
+        { "param": "E2", "widget": "knob" },
+        { "param": "E3", "widget": "knob" },
+        { "param": "Mix", "widget": "fader" },
+        { "param": "K1", "widget": "switch" },
+        { "param": "K2", "widget": "switch" },
+        { "param": "K3", "widget": "switch" },
+        { "param": "Script", "widget": "slider" },
+        { "param": "Level", "widget": "fader" },
+        { "param": "Status", "widget": "slider" },
+        { "param": "Screen", "widget": "switch" },
+        { "param": "MIDI", "widget": "switch" },
+        { "param": "MPC Screen", "widget": "switch" },
+        { "param": "Reverb", "widget": "switch" },
+        { "param": "Clock", "widget": "slider" }
+      ] }
+  ]
+}
