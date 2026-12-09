@@ -73,6 +73,10 @@ personal edition, device log, platform handbook, analysis data or help text para
   licences whose libraries are licensed too (37). Left out: no licence; CC BY-NC-ND (shfts); `nb`, `nest` and
   `cartographer` have no licence, so scripts that need or vendor them (hs010, thorns, tetra, mosaic, wrms,
   dreamsequence, muses) are out. Each bundled folder keeps its LICENSE (the build fails otherwise).
+- The other 85 script folders of the personal bundle are not redistributed: `tools/get-scripts.sh` lets a user
+  download them from their authors' repositories (pins in `tools/norms-extra-scripts.txt`) for their own use, as
+  maiden does on a norns. Lua files identical to the personal bundle; 104 of their 106 scripts run with 0 Lua errors
+  under nornsrt-cli (fugu and scarlet fail on their own bugs under synthetic key presses) (2026-12-09).
 - Pd Patch Host bundles the 100 official patches with a licence file (94 BSD-3-Clause, 6 GPL); 8 have none and are
   left out. Organelle_OS (mother.pd, OledScreen) is BSD-3-Clause; the plugin ships C&G's, libpd's and Pd's notices.
 - Third-party code and credits for the public repository: `tools/public/NOTICE.md`; pins: `tools/upstream/upstream.lock`.

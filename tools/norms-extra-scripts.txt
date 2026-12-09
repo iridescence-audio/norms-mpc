@@ -1,0 +1,94 @@
+# Scripts that run in norms but can't ship inside it: their repositories carry no open-source licence (or a
+# non-free one), or they need a library that has none (nb, nest, cartographer). tools/get-scripts.sh downloads them
+# from their authors' repositories, at the commits norms was tested with, for your own use. Don't redistribute them.
+# <folder>	<url>	<commit>	<mode>   lua: the Lua/SC files only; full: the whole repository with its submodules
+# "drop <folder>/<file>": a file left out (it doesn't run in norms). Checked 2026-12-09; 0 Lua errors in nornsrt.
+animator	https://github.com/crimclark/animator	2a33fa8eabe010f73ed36f3b86c9d00b6a5917dd	lua
+awake	https://github.com/tehn/awake	19c68fef950e2d54bee5add49cd5612074a9a99e	lua
+b-b-b-b-beat	https://github.com/frederickk/b-b-b-b-beat	1684c80c4c6068bcb475644965137f1a7fbda38a	lua
+blue	https://github.com/tehn/blue	0fd246bbe0281ead5f38b06d878225c62f27c218	lua
+bounds	https://github.com/justmat/bounds	51b79505cffa657c8880bee139971866321ccec3	lua
+breakthrough	https://github.com/tomwaters/breakthrough	d1e022d7345004993fa4e1389d8f5d56a14e2e05	lua
+clcks	https://github.com/schollz/clcks	a8081414b2500cc1c47693a5b760cf6e08f927f5	lua
+clockabout	https://github.com/niksilver/clockabout	420d18a24c15ebe4351761e0af1cac659bc47e55	lua
+colorwheel	https://github.com/yams7457/colorwheel	cc287d8a06b9a85db99e808d7defcbcb771a187c	lua
+concrete	https://github.com/sonocircuit/concrete	6160647a6b8c83d06e0240a20c978ad0e5cf5218	lua
+constellations	https://github.com/timothy-taylor/constellations	6643aa3c84ff4b4576a44aa8fcd3da918360380a	lua
+corners	https://github.com/Quixotic7/corners	3cdef327e83bc8dfd4413b54b3367f2e18c22885	lua
+cranes	https://github.com/dndrks/cranes	c2f8d475eb3eb3c7b17f02d6a7e44ad06f27a6d1	full
+dreamsequence	https://github.com/dstroud/dreamsequence	c279ac2f43a428b52c28e191958da1eb7c3b318e	lua
+fibonacci	https://github.com/bryceadams/fibonacci	a454e4d5baa911f6a2f7a088cd39ee9b37f417ed	lua
+footfoot	https://github.com/melocoi/footfoot	4cfea20d0aeabfa31c1b9731c78de6863f49b3e7	lua
+fugarc	https://github.com/mortenwagner/fugarc	60ef045a1177963e44746666df43edf1445d9075	lua
+fugu	https://github.com/itsyourbedtime/fugu	c31a6db11b67239560427a70f04cd0045e5bbaf7	lua
+gematria	https://github.com/northern-information/gematria	1bdf320474f3132d65b3a3676076365ca809309c	lua
+get_in_the_sea	https://github.com/tomwaters/get_in_the_sea	985e85a1088587f2e69af1c64db72a2c900227f8	lua
+grid-test	https://github.com/okyeron/grid-test	22c7f9848dfb4bdf97802d7e36705391d396e5c0	lua
+hands	https://github.com/danielrigler/hands	08dbe85471b67277297ecb5290d59bbab609fb2b	lua
+hid-demo	https://github.com/okyeron/hid-demo	79ece89ba991f12d0d3611aa0e97691342d84cb4	lua
+Hiswing	https://github.com/hanjo-synth/Hiswing	66be168ca0e1cd65d4ed2dcd00789e050e45dd3f	lua
+hpns	https://github.com/hiddenfields/hpns	2af38ae8f5402631af1164fb2139f67ee38715fa	lua
+hs010	https://github.com/Karolis-Lasys/hs010	b0e5edadd8eb5465372a1f27b606e0f0c9e726f2	full
+iiitoii	https://github.com/andr-ew/iiitoii	ccb05bb7066b522d0376f5683e6fa6a00a9b2b9b	lua
+ingenue	https://github.com/seajaysec/ingenue	376601725a14e5b8708594cb11a4f382ddb96263	lua
+jala	https://github.com/ulf/jala	93a9088159c17fb6778f2daa7b845a0cb4229cbb	lua
+jiffy	https://github.com/lukes-anger/jiffy	0d189160b29e57ade08e1256645fbd9ed18bb377	lua
+just-play	https://github.com/midouest/just-play	c8dd5ef5e2f3e9405eced12978cc75dc3ae7af74	lua
+justharmonicon	https://github.com/sonocircuit/justharmonicon	e2052cfed8b550ee4a39a7559e7e7a2e7b4a1f53	lua
+KoiBoi2	https://github.com/Dillbo/KoiBoi2	febc0149f5bf313680ee7618ad53c5fb5e29d85a	lua
+kreislauf	https://github.com/frederickk/kreislauf	5bd60ba1391ff5a6f59f9955b9749ed6e87f8cf0	lua
+kria_midi	https://github.com/junklight/kria_midi	c388e56618826ff233842d5389e4f0bb110cb8c3	lua
+larc	https://github.com/justmat/larc	0ebb533462fc6c72fb85ff71fc04c02e114a90a7	lua
+MDPatch	https://github.com/hanjo-synth/MDPatch	77eb251c09ca6b9a7267377887eac3dde650f6f4	lua
+MDScaler	https://github.com/hanjo-synth/MDScaler	aea6e52a0f797330dce5840ccfaae28073c71438	lua
+metrix	https://github.com/kasperbauer/metrix	6f4914723d2fe81b01cdcd177e20caaf611cca86	lua
+midi-review	https://github.com/niksilver/midi-review	49469d8c274551a419f2942d8d4e36568e5a6f3c	lua
+midididi	https://github.com/dwtong/midididi	d25b088ef2491a92b3d30dc3eb339b047689cf8d	lua
+mlr	https://github.com/tehn/mlr	1c21309bdfa1a6bdccd5f4fef5aea9768870732f	lua
+mlre	https://github.com/sonocircuit/mlre	ba88531bd31656ec33b54beee4f67c5438ae7d35	full
+Mnmpatch	https://github.com/hanjo-synth/Mnmpatch	0c1905562189953ec1ce0e00528ac26c9bda4137	lua
+monitor	https://github.com/neauoire/monitor	8a47db5fdaf845fb878c9727c12cfdfc6b2aee01	lua
+mosaic	https://github.com/subvertnormality/mosaic	5384d0babb01fd5004bdcd6a95eaa8609aa72915	full
+muses	https://github.com/nolliegray/muses	2310ca8260e44f3947b6af331629a9be78751aee	lua
+n.kria	https://github.com/zjb-s/n.kria	36c95094ac223a7da7db1eed4546bd10a2b7a389	full
+nb	https://github.com/sixolet/nb	400e0b3889d44b0f4f989e27e9a34f1ae732e376	full
+nc02-rs	https://github.com/monome-community/nc02-rs	c358c4efd21a1a8ea5564bc1be3c1b4a6c2e128e	lua
+nc03-ds	https://github.com/monome-community/nc03-ds	1148bcaca5df267a62ab8b9c93ec9a30f541f311	lua
+nmQuadroDubber	https://github.com/TuesdayNightMachines/nmQuadroDubber	d6ffa75da829d817294dcf5286948afbd10869e9	lua
+nmRain	https://github.com/TuesdayNightMachines/nmRain	95701bff6b15f422b144cd1cb391e96eb845ca72	lua
+nmSmartyPants	https://github.com/TuesdayNightMachines/nmSmartyPants	f2883bf43d837cd53aeca2035290cdbed9c8ff2c	lua
+noergaard	https://github.com/frederickk/noergaard	44a38edd1b7579ab79ba22f258d02f0c5402158a	lua
+norman	https://github.com/crimclark/norman	d3bf236f1f3c90275eb965311cb83fc962e23821	lua
+onehanded	https://github.com/mimetaur/onehanded	c530b8184d0b4e1db71167e7991e3f47b47de865	lua
+parrot	https://github.com/jaseknighter/parrot	65a349085cf73a7999a80a8a72f6492a29575f3e	lua
+patchwork	https://github.com/oliviercreurer/patchwork	6530b5810f61c45d9027ab6a0a7951082cb890c6	lua
+plasma	https://github.com/tehn/plasma	d4e1208614fd7a49bd897e2cd28ff644473f22f5	lua
+punchcard	https://github.com/neauoire/punchcard	602fb418ff77c24526db135ed16b2221e5d8e36f	lua
+rebound	https://github.com/nf/rebound	4dd789476733b79b19dbc8291959a8818b3c185e	lua
+reels	https://github.com/itsyourbedtime/reels	00ed5a196d511bac81bd8393b8f816a767d5d4fd	full
+ribbons	https://github.com/tehn/ribbons	c56b987fe83ae450b0b7b4095903ac9e958ac9f6	lua
+sam	https://github.com/justmat/sam	f79feaf23213f9e4aef8656c1bbfa7f1f4097149	lua
+samsara	https://github.com/21echoes/samsara	65a34d5f2e73591fe74fa385f5db129bcc389416	lua
+samthree	https://github.com/laderast/samthree	fc82361a860f9f569cae92fa2ed1126b0ab4397b	lua
+sempra	https://github.com/zjb-s/sempra	a5f392acb5559aa8d931f3adc789c5114ff9c565	lua
+shapes	https://github.com/tlubke/shapes	b42eb0e177a581bf147581505511db9715c94456	lua
+shfts	https://github.com/rwhaling/shfts	58cb7ee9bdaaa96c9713a744d7bc042b14eecc65	lua
+skylines	https://github.com/unit-cell/skylines	3eeffc92382e492de34a80c4a1f07c2df7afe159	full
+softcut-studies	https://github.com/monome/softcut-studies	e1a9a388adc00d8b20efc3dafea32dad6dff3ca0	full
+spirals	https://github.com/tomwaters/spirals	7dfd18404abbed7441020994986f5980e946b3a3	lua
+splicer	https://github.com/northern-information/splicer	b1285bf4593298b8aab0cfb35f0c31f5150c841f	lua
+stwnsh	https://github.com/sonocircuit/stwnsh	8e087026570f3e7fdf6c647b2b23a30dd5e2c220	lua
+sweet-bees	https://github.com/icerigger/sweet-bees	19c42bfa41662feb85a48771a0216b88839deb31	lua
+tetra	https://github.com/nvillar/tetra	f44dfb01fa09dc13ad812aa882cbb387e0913b61	full
+thorns	https://github.com/mpelath/thorns	4cd1b45d38d3ce79033d1722a783822d6c9410f6	full
+timeparty	https://github.com/crimclark/timeparty	cb5ee70794535d60f8fec55bb11ab4fa7bf8b387	lua
+traffic	https://github.com/ypxk/traffic	468af752bd0b9f5263b6ee3a7061b9df7c273e88	lua
+tunnels	https://github.com/speakerdamage/tunnels	ceba64329be4e710e48ab969d749591bd9e3f1e6	full
+twins	https://github.com/danielrigler/twins	2cc45e4ea065467c5f406474213ae5b7e45addd6	lua
+waver	https://github.com/ryleelyman/waver	c0085fb977e92b2680515b8b9d5e8f5cf4e7be22	lua
+wrms	https://github.com/AndrewShike/wrms	41e17ac2b048e8afeb914b611073a2c79657b10d	full
+zellen	https://github.com/sarweiler/zellen	355e576cc02a4d7f4af1cc8135c6510bba927f45	lua
+
+drop nc03-ds/gimbal.lua
+drop nc03-ds/wards.lua
+drop tunnels/passersby-tnl.lua

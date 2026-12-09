@@ -18,6 +18,21 @@ Not affiliated with or endorsed by monome, Critter & Guitari, Akai Professional 
 From the [OpenMPC catalogue](https://open-mpc.github.io), or download a release zip here and copy its
 `iridescence - VST - <Name>` folder into `VST2 Plugins` on the MPC's drive, then restart the MPC app.
 
+## More norns scripts
+
+Only scripts with an open-source licence can ship inside norms. 85 more folders run in it (Cranes, mlre, Reels,
+Tunnels, awake, softcut-studies, mosaic, n.kria, wrms and others), but their repositories carry no licence, so
+`tools/get-scripts.sh` downloads them from their authors instead, at the commits norms was tested with:
+
+```sh
+git clone https://github.com/iridescence-audio/norms-mpc && cd norms-mpc
+tools/get-scripts.sh                 # all of them into ./norms-scripts/code (about 14 MB, needs git)
+tools/get-scripts.sh cranes mlre     # or only some; --list shows the names
+```
+
+Copy the folders in `norms-scripts/code/` to `MPC Documents/norms/code/` on the MPC's drive and reload norms. They
+are for your own use; don't redistribute them. The list and pins are in `tools/norms-extra-scripts.txt`.
+
 ## Build
 
 See `BUILDING.md`: `tools/upstream/fetch.sh` fetches the pinned third-party sources and the zig cross compiler, then
