@@ -1,8 +1,9 @@
 // Draw the SURFACE layout off-device (OVERLAY_TEST) and write it as a PPM in the landscape view (1280 x 628).
-//   render_layout screen.pgm out.ppm gridMode(0/1) panel(0 none, 1 scripts, 2 help) heldKey(-1..2) [help.txt]
+//   render_layout screen.pgm out.ppm gridMode(0/1) panel(0 none, 1 scripts, 2 help, 3 get more) heldKey(-1..2) [help.txt]
 #include "overlay.h"
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <string>
 #include <vector>
@@ -20,6 +21,12 @@ int main(int argc, char **argv) {
         s.setScripts(v, core); if (getenv("CUR")) s.setCurrent(atoi(getenv("CUR"))); }
     if (getenv("MANY")) { std::vector<std::string> v; for (int i = 0; i < 60; i++) v.push_back("script-" + std::to_string(i)); s.setScripts(v); }
     if (!getenv("CUR")) s.setCurrent(2);
+    if (getenv("MORE")) {   // GET MORE: the names from get-more.tsv (MORE=<file>), a few in each state
+        std::vector<std::string> v; std::vector<uint8_t> st;
+        if (FILE *mf = fopen(getenv("MORE"), "r")) { char ln[512]; while (fgets(ln, sizeof ln, mf)) { if (strncmp(ln, "get\t", 4)) continue; std::string x(ln + 4); x = x.substr(0, x.find('\t')); if (v.empty() || v.back() != x) v.push_back(x); } fclose(mf); }
+        for (size_t i = 0; i < v.size(); i++) st.push_back(i == 1 ? 1 : i == 2 ? 2 : i == 4 ? 3 : 0);
+        s.setMore(v, st, getenv("MORESTATUS") ? getenv("MORESTATUS") : "downloading 2bit (3 left)");
+    }
     const int W = 628, H = 1280; std::vector<uint32_t> buf((size_t)W * H, 0);
     if (argc > 6) { std::vector<std::string> lines; if (FILE *hf = fopen(argv[6], "r")) { char ln[512]; while (fgets(ln, sizeof ln, hf)) { std::string x(ln); while (!x.empty() && (x.back() == '\n' || x.back() == '\r')) x.pop_back(); lines.push_back(x); } fclose(hf); } s.setHelp(lines); }
     s.renderForTest(buf.data(), W * 4, scr.data(), grid.data(), atoi(argv[3]) != 0, atoi(argv[4]), atoi(argv[5]));

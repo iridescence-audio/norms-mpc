@@ -77,6 +77,10 @@ personal edition, device log, platform handbook, analysis data or help text para
   download them from their authors' repositories (pins in `tools/norms-extra-scripts.txt`) for their own use, as
   maiden does on a norns. Lua files identical to the personal bundle; 104 of their 106 scripts run with 0 Lua errors
   under nornsrt-cli (fugu and scarlet fail on their own bugs under synthetic key presses) (2026-12-09).
+  Since 0.20.0 norms does the same on the MPC (SURFACE > SCRIPTS > GET MORE): it ships only the list
+  (`src/plugins/norns/getmore/get-more.tsv`: repository, commit and SHA-256 of each archive, no script code) and
+  `get-more.sh`, which downloads at the user's request from the authors' GitHub repositories and refuses any archive
+  whose checksum differs (BusyBox wget does not check TLS certificates). Lua identical to the personal bundle.
 - Pd Patch Host bundles the 100 official patches with a licence file (94 BSD-3-Clause, 6 GPL); 8 have none and are
   left out. Organelle_OS (mother.pd, OledScreen) is BSD-3-Clause; the plugin ships C&G's, libpd's and Pd's notices.
 - Third-party code and credits for the public repository: `tools/public/NOTICE.md`; pins: `tools/upstream/upstream.lock`.

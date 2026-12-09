@@ -10,6 +10,8 @@ P="$W/sdk/plugins/norns"; mkdir -p "$P/src/third_party" "$P/Content/home/dust/co
 cp "$MANIFEST" "$P/plugin.json"
 if [ "$EDITION" = public ]; then
   sed 's/"name": "NORNS"/"name": "NORMS"/' "$HERE/ui.json" > "$P/ui.json"; readme_public "$P/README.md"
+  # GET MORE: the scripts norms can download from their authors (pinned; tools/gen-get-more.py makes the list)
+  mkdir -p "$P/Content/getmore"; cp "$HERE/getmore/get-more.sh" "$HERE/getmore/get-more.tsv" "$P/Content/getmore/"
 else
   cp "$HERE/ui.json" "$HERE/README.md" "$P/"
 fi

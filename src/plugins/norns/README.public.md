@@ -39,9 +39,13 @@ library installed separately (such as `nb`) need it in `code/` too.
 **abacus** comes without its original demo sample (the Amen break is someone else's recording): copy a WAV into
 `MPC Documents/norms/tape`, reload abacus, then PARAMS > save/load > choose sample, load sample. Its screen and HELP say so.
 
-**More scripts (Cranes, mlre, Reels, Tunnels, awake, mosaic, n.kria and others):** their authors haven't given
-them a licence, so they can't come with norms, but `tools/get-scripts.sh` in https://github.com/@REPO@ downloads 85
-tested ones from their authors for your own use, ready to copy into `code/`.
+**GET MORE: 85 more scripts (Cranes, mlre, Reels, Tunnels, awake, mosaic, n.kria and others).** Their authors
+haven't given them a licence, so they can't come with norms, but norms can fetch them for you: SURFACE > SCRIPTS >
+GET MORE, then tap a script (or GET ALL). Each one is downloaded from its author's GitHub repository, at the version
+norms was tested with, into `MPC Documents/norms/code/`, and appears in the list straight away; tap it there (OK) to
+play it. Needs the MPC on a network with internet access. Every download is checked against a checksum that ships
+with norms (`Content/getmore/get-more.tsv`) and refused if it differs. They are for your own use. Without a network:
+`tools/get-scripts.sh` in https://github.com/@REPO@ fetches the same scripts on a computer.
 
 Not supported: crow, arc, norns mods, Ableton Link, SuperCollider engines other than PolyPerc and MollyThePoly,
 and the norns system menu's WIFI/UPDATE pages.

@@ -31,6 +31,9 @@
 //   Files    TAPE recordings and script data (psets, sessions) are kept in <drive>/MPC Documents/<docs>/{tape,data}
 //            (<docs> = norns, or norms in the public build), outside the plugin folder that an update replaces
 //            (dust/audio/tape and dust/data link there). Scripts the user adds go in <docs>/code (linkUserScripts).
+//            GET MORE (SURFACE > SCRIPTS, public edition): downloads scripts that can't ship with the plugin from their
+//            authors' GitHub repositories into <docs>/code, as pinned in Content/getmore/get-more.tsv (commit and
+//            SHA-256 of each archive; get-more.sh refuses a mismatch). New scripts are appended to the list.
 //   Clock    free by default: norns keeps its own clock (as on a norns). "MPC tempo": norns' clock source becomes
 //            "link", fed by the MPC: tempo and bar position follow the MPC, beat-locked waits (clock.sync) line up
 //            with its bars; a looping sequence does not make norns' beats jump. "MPC + play": also the MPC's play/stop
@@ -58,7 +61,14 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <fcntl.h>
+#include <signal.h>
+#include <spawn.h>
+#include <sys/wait.h>
 #include <cctype>
+#include <cerrno>
 #include <cmath>
 #include <cstring>
 #include <dirent.h>
@@ -66,6 +76,7 @@
 #include <string>
 #include <sys/stat.h>
 #include <thread>
+#include <set>
 #if defined(__linux__)
 #include <sys/resource.h>
 #include <sys/syscall.h>
@@ -104,6 +115,8 @@ static constexpr bool patternSafe(const char *p, int i)
 static_assert(patternSafe(kNornsCleanHome, 0), "the norns home must not contain Lua pattern characters or spaces");
 #endif
 
+extern char **environ;
+
 class Norns : public mpc::Plugin
 {
 public:
@@ -135,6 +148,8 @@ public:
 #endif
         linkUserScripts(realHome_);
         scanScripts();   // before the Script parameter: its default is Cranes, wherever it sorts
+        scripts_.reserve(kMaxScripts);   // appended to while running (GET MORE); never reallocated
+        loadMore();
         int def = 0;
         for (size_t i = 0; i < scripts_.size(); i++) if (scripts_[i].name == "cranes") def = (int)i;
         addParam(floatParam("e1", "E1", 0.0f, 1.0f, 0.5f, "", 3));
@@ -177,6 +192,10 @@ public:
         g_surfaceWanted.compare_exchange_strong(me, 0);   // nobody's page is shown any more: the next one may claim it
         quit_.store(true, std::memory_order_release);
         if (control_.joinable()) control_.join();   // the runtime (Lua, disk worker) is destroyed on that thread
+        { std::lock_guard<std::mutex> g(moreMutex_); moreQueue_.clear(); }
+        moreCv_.notify_all();
+        if (const pid_t c = moreChild_.load()) kill(-c, SIGTERM);   // a download in progress: its whole process group
+        if (moreWorker_.joinable()) moreWorker_.join();
     }
 
     // Project state, version 2 (version 1 still loads):
@@ -282,6 +301,7 @@ public:
         }
         if (index == kScript) {
             int i = (int)std::lround(plain);
+            std::lock_guard<std::mutex> g(scriptsMutex_);   // the control thread appends (GET MORE)
             out = (i >= 0 && i < (int)scripts_.size()) ? scripts_[(size_t)i].name : std::string("-");
             return true;
         }
@@ -465,6 +485,21 @@ private:
         statusDirty_.store(true, std::memory_order_release);
     }
 
+    // the scripts in dust/code/<dir>: <dir>/<dir>.lua, or (studies) every top-level .lua in the folder
+    void scanFolder(const std::string &code, const std::string &dir, std::vector<Script> &found) const
+    {
+        std::string base = code + "/" + dir, main = base + "/" + dir + ".lua";
+        struct stat st;
+        if (stat(main.c_str(), &st) == 0) { found.push_back({dir, main}); return; }
+        if (DIR *s = opendir(base.c_str())) {
+            while (auto *f = readdir(s)) {
+                std::string n = f->d_name;
+                if (n.size() > 4 && n.compare(n.size() - 4, 4, ".lua") == 0) found.push_back({dir + "/" + n.substr(0, n.size() - 4), base + "/" + n});
+            }
+            closedir(s);
+        }
+    }
+
     // dust/code/<dir>/<dir>.lua, sorted by name (studies: every top-level .lua in the folder)
     void scanScripts()
     {
@@ -474,26 +509,29 @@ private:
             while (auto *e = readdir(d)) {
                 std::string dir = e->d_name;
                 if (dir[0] == '.') continue;
-                std::string base = code + "/" + dir, main = base + "/" + dir + ".lua";
-                struct stat st;
-                if (stat(main.c_str(), &st) == 0) { found.push_back({dir, main}); continue; }
-                if (DIR *s = opendir(base.c_str())) {
-                    while (auto *f = readdir(s)) {
-                        std::string n = f->d_name;
-                        if (n.size() > 4 && n.compare(n.size() - 4, 4, ".lua") == 0) found.push_back({dir + "/" + n.substr(0, n.size() - 4), base + "/" + n});
-                    }
-                    closedir(s);
-                }
+                scanFolder(code, dir, found);
             }
             closedir(d);
         }
+        sortScripts(found);
+        if (found.size() > kMaxScripts) found.resize(kMaxScripts);
+        applyScriptLists(found);
+        scripts_ = found;
+    }
+
+    static void sortScripts(std::vector<Script> &found)
+    {
         // case-insensitive, so "HiSwing" sits among the h's (the SURFACE list's A-Z index relies on it)
         auto lower = [](std::string x) { for (auto &c : x) c = (char)std::tolower((unsigned char)c); return x; };
         std::sort(found.begin(), found.end(), [&](const Script &a, const Script &b) {
             const std::string la = lower(a.name), lb = lower(b.name);
             return la != lb ? la < lb : a.name < b.name;
         });
-        if (found.size() > kMaxScripts) found.resize(kMaxScripts);
+    }
+
+    // buffer sizes and the CORE group, from the lists in the norns home
+    void applyScriptLists(std::vector<Script> &found) const
+    {
         // buffer sizes: Content/home/nornsrt-buffers.txt, "<name or folder> <log2 frames>", default 22 (95 s)
         if (FILE *f = std::fopen((home_ + "/nornsrt-buffers.txt").c_str(), "r")) {
             char line[256];
@@ -516,7 +554,6 @@ private:
             }
             std::fclose(f);
         }
-        scripts_ = found;
     }
 
     // help for a script: Content/home/nornsrt-help/<name>.txt (curated, '/' in the name as '_'), else the comment
@@ -646,6 +683,237 @@ private:
             if (!S_ISDIR(st.st_mode) || rmdir(link.c_str()) != 0) { mpc::log(("norns: kept " + link).c_str()); return; }
         }
         if (symlink(target.c_str(), link.c_str()) != 0) mpc::log(("norns: could not link " + link).c_str());
+    }
+
+    // ------------------------------------------------------------------------------------------------ GET MORE
+    // Scripts that can't ship with the plugin (no licence), downloaded on request from their authors' repositories
+    // by Content/getmore/get-more.sh, as pinned in get-more.tsv (tools/gen-get-more.py). One download at a time per
+    // MPC process, on a worker thread; the control thread shows the states and appends what arrives to the list.
+    struct More { std::string name; std::vector<std::string> needs; uint8_t state = overlay::Surface::MoreAvailable; };
+    struct MoreDone { std::string name; int rc; std::string msg; };
+
+    void loadMore()
+    {
+        const size_t at = realHome_.find("/VST2 Plugins/");
+        if (at == std::string::npos) return;   // only on the MPC: the user's code folder is on the plugin's drive
+        const std::string dir = mpc::contentPath("getmore");
+        FILE *f = std::fopen((dir + "/get-more.tsv").c_str(), "r");
+        if (!f) return;   // the personal edition bundles these scripts
+        char line[1024];
+        while (std::fgets(line, sizeof line, f)) {
+            std::vector<std::string> c(1);
+            for (const char *q = line; *q && *q != '\n' && *q != '\r'; q++) { if (*q == '\t') c.emplace_back(); else c.back() += *q; }
+            if (c.size() >= 2 && c[0] == "get") {
+                bool seen = false;
+                for (auto &m : more_) seen |= m.name == c[1];
+                if (!seen) more_.push_back({c[1], {}});
+            } else if (c.size() >= 3 && c[0] == "needs")
+                for (auto &m : more_) if (m.name == c[1]) m.needs.push_back(c[2]);
+        }
+        std::fclose(f);
+        auto lower = [](std::string x) { for (auto &ch : x) ch = (char)std::tolower((unsigned char)ch); return x; };
+        std::sort(more_.begin(), more_.end(), [&](const More &a, const More &b) { return lower(a.name) < lower(b.name); });
+        moreList_ = dir + "/get-more.tsv";
+        moreScript_ = dir + "/get-more.sh";
+        moreCode_ = docsPath(realHome_, at, "code");
+        moreInstalledFromDisk();
+        std::fprintf(stderr, "norms: GET MORE: %zu scripts, into %s\n", more_.size(), moreCode_.c_str());
+    }
+
+    void moreInstalledFromDisk()
+    {
+        for (auto &m : more_) {
+            struct stat st;
+            const bool there = stat((moreCode_ + "/" + m.name).c_str(), &st) == 0 && S_ISDIR(st.st_mode);
+            if (there) m.state = overlay::Surface::MoreInstalled;
+            else if (m.state == overlay::Surface::MoreInstalled) m.state = overlay::Surface::MoreAvailable;
+        }
+    }
+
+    void morePush(overlay::Surface &surface)
+    {
+        if (!surface.running() || more_.empty()) return;
+        std::vector<std::string> names;
+        std::vector<uint8_t> states;
+        for (auto &m : more_) { names.push_back(m.name); states.push_back(m.state); }
+        surface.setMore(names, states, moreStatus_);
+    }
+
+    void moreEnqueue(size_t i, int depth = 0)
+    {
+        More &m = more_[i];
+        if (m.state == overlay::Surface::MoreInstalled || m.state == overlay::Surface::MoreBusy || depth > 4) return;
+        for (auto &d : m.needs)   // a library it needs comes first
+            for (size_t k = 0; k < more_.size(); k++) if (more_[k].name == d) moreEnqueue(k, depth + 1);
+        m.state = overlay::Surface::MoreBusy;
+        { std::lock_guard<std::mutex> g(moreMutex_); moreQueue_.push_back(m.name); }
+        moreCv_.notify_one();
+        if (!moreWorker_.joinable()) moreWorker_ = std::thread([this] { moreLoop(); });
+    }
+
+    // a tap on GET MORE: n = entry (-1 = GET ALL). An entry that is there is played; otherwise it is downloaded
+    void moreTap(int n, overlay::Surface &surface)
+    {
+        if (n < 0) {
+            int queued = 0;
+            for (size_t i = 0; i < more_.size(); i++)
+                if (more_[i].state == overlay::Surface::MoreAvailable || more_[i].state == overlay::Surface::MoreFailed) { moreEnqueue(i); queued++; }
+            moreStatus_ = queued ? "getting " + std::to_string(queued) + " scripts: this takes a few minutes" : "all of them are here";
+        } else if (n < (int)more_.size()) {
+            More &m = more_[(size_t)n];
+            if (m.state == overlay::Surface::MoreInstalled) {
+                int idx = -1;
+                for (size_t i = 0; i < scripts_.size() && idx < 0; i++)
+                    if (scripts_[i].name == m.name || scripts_[i].name.compare(0, m.name.size() + 1, m.name + "/") == 0) idx = (int)i;
+                if (idx >= 0) { setNormalised(kScript, (float)idx / (float)(kMaxScripts - 1)); statusDirty_.store(true); }
+                else moreStatus_ = m.name + " is a library for other scripts";
+            } else if (m.state != overlay::Surface::MoreBusy) {
+                moreEnqueue((size_t)n);
+                moreStatus_ = "getting " + m.name;
+            }
+        }
+        morePush(surface);
+    }
+
+    // results from the worker, and scripts another instance installed: states, status line, the script list
+    void moreSync(overlay::Surface &surface)
+    {
+        if (more_.empty()) return;
+        std::vector<MoreDone> done;
+        std::string busy;
+        size_t left = 0;
+        {
+            std::lock_guard<std::mutex> g(moreMutex_);
+            done.swap(moreDone_);
+            busy = moreBusyName_;
+            left = moreQueue_.size();
+        }
+        const int installs = g_installs.load();
+        if (done.empty() && busy == moreShownBusy_ && installs == moreSeenInstalls_) return;
+        for (auto &d : done) {
+            for (auto &m : more_)
+                if (m.name == d.name) m.state = d.rc == 0 ? overlay::Surface::MoreInstalled : overlay::Surface::MoreFailed;
+            const char *why = d.rc == 2 ? "download failed (network?)" : d.rc == 3 ? "refused: the download did not match"
+                            : d.rc == 4 ? "could not write to the drive" : "failed";
+            moreStatus_ = d.rc == 0 ? d.name + " is here: tap it to play" : d.name + ": " + why;
+            std::fprintf(stderr, "norms: get more %s: %s\n", d.name.c_str(), d.rc == 0 ? "installed" : d.msg.c_str());
+        }
+        if (installs != moreSeenInstalls_) {
+            moreSeenInstalls_ = installs;
+            refreshScripts(surface);
+            moreInstalledFromDisk();
+        }
+        if (!busy.empty()) moreStatus_ = "getting " + busy + (left ? " (" + std::to_string(left) + " more)" : "");
+        moreShownBusy_ = busy;
+        morePush(surface);
+    }
+
+    // new folders in the user's code folder: linked into dust/code and appended to the script list (indices of the
+    // scripts already listed stay as they are: the Script parameter is an index)
+    void refreshScripts(overlay::Surface &surface)
+    {
+        linkUserScripts(realHome_);
+        std::set<std::string> have;
+        for (auto &s : scripts_) have.insert(s.name.substr(0, s.name.find('/')));
+        std::vector<Script> add;
+        const std::string code = home_ + "/dust/code";
+        if (DIR *d = opendir(code.c_str())) {
+            while (auto *e = readdir(d)) {
+                const std::string dir = e->d_name;
+                if (dir[0] != '.' && !have.count(dir)) scanFolder(code, dir, add);
+            }
+            closedir(d);
+        }
+        if (add.empty()) return;
+        sortScripts(add);
+        applyScriptLists(add);
+        {
+            std::lock_guard<std::mutex> g(scriptsMutex_);
+            for (auto &s : add) if (scripts_.size() < kMaxScripts) scripts_.push_back(s);
+        }
+        std::fprintf(stderr, "norms: %zu new script(s) listed\n", add.size());
+        if (surface.running()) {
+            std::vector<std::string> names;
+            std::vector<bool> core;
+            for (auto &sc : scripts_) { names.push_back(sc.name); core.push_back(sc.core); }
+            surface.setScripts(names, core);
+        }
+    }
+
+    void moreLoop()   // worker thread
+    {
+        for (;;) {
+            std::string name;
+            {
+                std::unique_lock<std::mutex> g(moreMutex_);
+                moreCv_.wait(g, [&] { return quit_.load() || !moreQueue_.empty(); });
+                if (quit_.load()) return;
+                name = moreQueue_.front();
+                moreQueue_.pop_front();
+                moreBusyName_ = name;
+            }
+            std::string msg;
+            int rc;
+            {
+                std::lock_guard<std::mutex> one(g_fetchMutex);   // one download per MPC process (instances share it)
+                rc = quit_.load() ? 9 : runGetMore(name, msg);
+            }
+            if (rc == 0) g_installs.fetch_add(1);
+            std::lock_guard<std::mutex> g(moreMutex_);
+            moreDone_.push_back({name, rc, msg});
+            moreBusyName_.clear();
+        }
+    }
+
+    // get-more.sh for one script, in its own process group (so quitting can stop it and its wget), output to a log
+    // that goes to the journal afterwards. Returns its exit status (0 = installed).
+    int runGetMore(const std::string &name, std::string &msg)
+    {
+        const std::string log = "/tmp/norms-get-" + std::to_string(instanceId_) + ".log";
+        posix_spawn_file_actions_t fa;
+        posix_spawn_file_actions_init(&fa);
+        posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
+        posix_spawn_file_actions_addopen(&fa, 1, log.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        posix_spawn_file_actions_adddup2(&fa, 1, 2);
+        posix_spawnattr_t sa;
+        posix_spawnattr_init(&sa);
+        sigset_t none, def;
+        sigemptyset(&none);
+        sigemptyset(&def);
+        for (int s : {SIGPIPE, SIGCHLD, SIGTERM, SIGINT, SIGHUP, SIGALRM}) sigaddset(&def, s);
+        posix_spawnattr_setsigmask(&sa, &none);
+        posix_spawnattr_setsigdefault(&sa, &def);
+        posix_spawnattr_setpgroup(&sa, 0);
+        posix_spawnattr_setflags(&sa, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF);
+        const char *argv[] = {"/bin/sh", moreScript_.c_str(), moreList_.c_str(), name.c_str(), moreCode_.c_str(), "/tmp", nullptr};
+        pid_t pid = 0;
+        const int e = posix_spawn(&pid, "/bin/sh", &fa, &sa, (char *const *)argv, environ);
+        posix_spawn_file_actions_destroy(&fa);
+        posix_spawnattr_destroy(&sa);
+        if (e != 0) { msg = "could not start get-more.sh"; return 9; }
+        moreChild_.store(pid);
+        int status = 0;
+        pid_t w;
+        while ((w = waitpid(pid, &status, 0)) < 0 && errno == EINTR) {}
+        moreChild_.store(0);
+        int rc = w == pid && WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+        if (FILE *f = std::fopen(log.c_str(), "r")) {
+            char line[512];
+            while (std::fgets(line, sizeof line, f)) {
+                std::string x(line);
+                while (!x.empty() && (x.back() == '\n' || x.back() == '\r')) x.pop_back();
+                if (x.empty()) continue;
+                std::fprintf(stderr, "norms: get-more %s: %s\n", name.c_str(), x.c_str());
+                msg = x;
+            }
+            std::fclose(f);
+        }
+        unlink(log.c_str());
+        if (rc < 0) {   // the status was taken by someone else (SIGCHLD ignored or reaped by the host): judge by the result
+            struct stat st;
+            rc = stat((moreCode_ + "/" + name).c_str(), &st) == 0 ? 0 : 9;
+        }
+        return rc;
     }
 
     void controlLoop()
@@ -939,6 +1207,7 @@ private:
                     for (auto &sc : scripts_) { names.push_back(sc.name); core.push_back(sc.core); }
                     surface.setScripts(names, core);
                     surface.setHelp(scriptHelp(loaded));
+                    morePush(surface);
                     rt->addGrid(); setOverlayInfo(""); lastSurfaceError.clear();
                     std::fprintf(stderr, "norns[%d]: surface ready on the MPC display\n", instanceId_); }
                 else {
@@ -962,11 +1231,13 @@ private:
                 for (auto &e : touchEvents) {
                     if (e.kind == overlay::Event::Script) {   // the SURFACE script list: same path as turning Script
                         if (e.n >= 0 && e.n < (int)scripts_.size()) { setNormalised(kScript, (float)e.n / (float)(kMaxScripts - 1)); statusDirty_.store(true); }
-                    } else if (e.kind == overlay::Event::Key) rt->key(e.n, e.v);
+                    } else if (e.kind == overlay::Event::Fetch) moreTap(e.n, surface);
+                    else if (e.kind == overlay::Event::Key) rt->key(e.n, e.v);
                     else if (e.kind == overlay::Event::Enc) rt->enc(e.n, e.v);
                     else rt->gridKey(e.n, e.y, e.v);
                 }
             }
+            moreSync(surface);   // GET MORE downloads finished (here or in another instance)
             if (server.running()) {
                 const uint32_t pc = rt->screen().frame(frame);
                 if (pc != offered) { offered = pc; server.offerFrame(frame, pc); }
@@ -1012,8 +1283,22 @@ private:
     }
 
     std::string home_, realHome_;   // the norns home as norns sees it, and the plugin folder it is in
-    std::vector<Script> scripts_;   // written in the constructor only
+    std::vector<Script> scripts_;   // written in the constructor; appended on the control thread (GET MORE, under scriptsMutex_)
     std::thread control_;
+    // GET MORE (control thread unless noted)
+    std::vector<More> more_;
+    std::string moreList_, moreScript_, moreCode_, moreStatus_ = "tap GET: it comes from its author's GitHub", moreShownBusy_;
+    int moreSeenInstalls_ = 0;
+    std::mutex moreMutex_;                 // with the worker: queue, results, what it is doing
+    std::condition_variable moreCv_;
+    std::deque<std::string> moreQueue_;
+    std::vector<MoreDone> moreDone_;
+    std::string moreBusyName_;
+    std::thread moreWorker_;
+    std::atomic<pid_t> moreChild_{0};
+    inline static std::mutex g_fetchMutex;           // process-wide: one download at a time
+    inline static std::atomic<int> g_installs{0};    // process-wide: scripts installed, so every instance rescans
+    std::mutex scriptsMutex_;              // scripts_: appended on the control thread, read by formatValue
     std::atomic<bool> quit_{false};
     std::atomic<nornsrt::Runtime *> live_{nullptr};
     std::atomic<int> inProcess_{0};

@@ -31,7 +31,8 @@ constexpr uint32_t kMarkerRgb = 0x0b1622;   // SURFACE page background (skin_pos
 
 struct Rect { int a0, b0, a1, b1; bool in(int a, int b) const { return a >= a0 && a < a1 && b >= b0 && b < b1; } };   // content area
 
-struct Event { enum Kind { Key, Enc, Grid, Script } kind; int n, v, y = 0; };   // as companion::Input; Script: n = index
+struct Event { enum Kind { Key, Enc, Grid, Script, Fetch } kind; int n, v, y = 0; };   // as companion::Input; Script: n = index;
+                                                                            // Fetch: n = GET MORE entry, -1 = all
 
 class Surface {
   public:
@@ -42,6 +43,9 @@ class Surface {
 
     bool start();                 // false: no display, plane busy, or another owner (error())
     void setScripts(const std::vector<std::string> &names, const std::vector<bool> &core = {}) { scripts_ = names; core_ = core; }
+    // GET MORE: the scripts norms can download (setMore with names and a state each), and a line of status
+    enum MoreState : uint8_t { MoreAvailable, MoreInstalled, MoreBusy, MoreFailed };
+    void setMore(const std::vector<std::string> &names, const std::vector<uint8_t> &states, const std::string &status);
     void setCurrent(int index) { if (index != current_) { current_ = index; if (picker_ && visible_) drawPicker(); } }
     void setGridMode(bool on, std::vector<Event> &events);    // grid layout (grid scripts) or the big-screen layout
     void setHelp(const std::vector<std::string> &lines);       // shown by HELP
@@ -55,7 +59,7 @@ class Surface {
     // test hook: draw into caller memory (panel orientation, 628 x 1280 ARGB) without any device
     void renderForTest(uint32_t *buf, uint32_t pitchBytes, const uint8_t *screen, const uint8_t *grid, bool gridMode, int panel, int heldKey) {
         px_ = buf; pitch_ = pitchBytes; std::copy(screen, screen + 128 * 64, screen_); std::copy(grid, grid + 128, grid_);
-        gridMode_ = gridMode; picker_ = panel == 1; help_ = panel == 2; if (picker_) pickerOpenAtCurrent(); if (heldKey >= 0) keyDown_[heldKey] = true; drawAll(); px_ = nullptr;
+        gridMode_ = gridMode; picker_ = panel == 1 || panel == 3; help_ = panel == 2; if (picker_) pickerOpenAtCurrent(); if (panel == 3) { pickMore_ = true; pickExtra_ = false; } if (heldKey >= 0) keyDown_[heldKey] = true; drawAll(); px_ = nullptr;
     }
 #endif
     // call often (every ~1 ms is fine): page check (5 Hz), touch, redraws of what changed; appends input events
@@ -89,7 +93,10 @@ class Surface {
     std::vector<int> pickerView() const;
     void pickerGeometry(int &top, int &rows, int &cw, int &ch) const;
     void pickerOpenAtCurrent();
-    static constexpr int kPrevPage = -3, kNextPage = -4, kToCore = -5, kToExtra = -6, kLetter = -100;
+    static constexpr int kPrevPage = -3, kNextPage = -4, kToCore = -5, kToExtra = -6, kToMore = -7, kGetAll = -8, kLetter = -100;
+    bool strip() const { return pickExtra_ || pickMore_; }   // the list has the strip row on top
+    Rect getAllCell() const;
+    Rect moreStripCell() const;
     bool panelOpen() const { return picker_ || help_; }
     void drawText(int a, int b, const std::string &s, int scale, uint32_t argb);
     uint32_t scanoutPixel(int u, int v);
@@ -115,6 +122,10 @@ class Surface {
     std::vector<std::string> scripts_;
     std::vector<bool> core_;              // per script: in the CORE group (else EXTRA)
     bool pickExtra_ = false;              // the list shows the EXTRA group
+    bool pickMore_ = false;               // the list shows GET MORE (the scripts norms can download)
+    std::vector<std::string> moreNames_;
+    std::vector<uint8_t> moreStates_;
+    std::string moreStatus_;
     int current_ = -1;
     bool picker_ = false;                 // the script list is open
     bool help_ = false;                   // the help text is open

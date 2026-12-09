@@ -4,7 +4,7 @@ Three MPC plugins (VST2, built with Akai's MPC plugin SDK), from a project that 
 
 | Plugin | What it does | Version |
 |---|---|---|
-| **norms** | Runs norns scripts as an audio effect: the original norns Lua library, softcut, norns' reverb and compressor, PolyPerc and MollyThePoly engines, a touch surface with a 16x8 grid on the MPC's screen, MIDI, and a browser screen. 37 open-source scripts included. | 0.19.4 |
+| **norms** | Runs norns scripts as an audio effect: the original norns Lua library, softcut, norns' reverb and compressor, PolyPerc and MollyThePoly engines, a touch surface with a 16x8 grid on the MPC's screen, MIDI, and a browser screen. 37 open-source scripts included, 85 more downloadable from their authors inside the plugin. | 0.20.0 |
 | **Pd Patch Host** | Runs Organelle-format Pure Data patches as an audio effect (libpd), with the instrument's panel on the MPC's touchscreen. 100 open-source patches included. | 0.1.3 |
 | **Loopback** | Internal resampling: an audio track records the MPC's own Main or Out 3/4, 5/6. | 1.0.1 |
 
@@ -20,18 +20,22 @@ From the [OpenMPC catalogue](https://open-mpc.github.io), or download a release 
 
 ## More norns scripts
 
-Only scripts with an open-source licence can ship inside norms. 85 more folders run in it (Cranes, mlre, Reels,
-Tunnels, awake, softcut-studies, mosaic, n.kria, wrms and others), but their repositories carry no licence, so
-`tools/get-scripts.sh` downloads them from their authors instead, at the commits norms was tested with:
+Only scripts with an open-source licence can ship inside norms. 85 more run in it (Cranes, mlre, Reels, Tunnels,
+awake, softcut-studies, mosaic, n.kria, wrms and others), but their repositories carry no licence, so norms downloads
+them from their authors instead: on the MPC, **SURFACE > SCRIPTS > GET MORE**, then tap a script or GET ALL. Each comes
+from its author's GitHub repository at the commit norms was tested with, checked against the SHA-256 in
+`src/plugins/norns/getmore/get-more.tsv` (made by `tools/gen-get-more.py`), into `MPC Documents/norms/code/`.
+They are for your own use; don't redistribute them.
+
+Without a network on the MPC, fetch them on a computer and copy them over:
 
 ```sh
 git clone https://github.com/iridescence-audio/norms-mpc && cd norms-mpc
-tools/get-scripts.sh                 # all of them into ./norms-scripts/code (about 14 MB, needs git)
+tools/get-scripts.sh                 # all of them into ./norms-scripts/code (needs git)
 tools/get-scripts.sh cranes mlre     # or only some; --list shows the names
 ```
 
-Copy the folders in `norms-scripts/code/` to `MPC Documents/norms/code/` on the MPC's drive and reload norms. They
-are for your own use; don't redistribute them. The list and pins are in `tools/norms-extra-scripts.txt`.
+Then copy the folders in `norms-scripts/code/` to `MPC Documents/norms/code/` on the MPC's drive and reload norms.
 
 ## Build
 

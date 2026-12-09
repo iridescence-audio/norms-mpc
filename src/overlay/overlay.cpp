@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <cerrno>
 #include <cmath>
 #include <cstdio>
@@ -350,7 +351,7 @@ void Surface::drawHelpButton() { drawButton(L(gridMode_).help, "HELP", help_, fa
 
 // the script list in two groups: CORE (the curated scripts, one page, with an EXTRA button) and EXTRA (the rest,
 // with an index strip on top: CORE, < # A..Z >)
-static constexpr int kStripUnits = 31, kStripH = 48;   // CORE takes two units
+static constexpr int kStripUnits = 34, kStripH = 48;   // CORE takes two units, MORE (GET MORE) three at the end
 static int letterOf(const std::string &name) {   // 0 = '#' (not a letter), 1..26 = A..Z
     const char c = name.empty() ? '#' : name[0];
     if (c >= 'a' && c <= 'z') return c - 'a' + 1;
@@ -360,19 +361,27 @@ static int letterOf(const std::string &name) {   // 0 = '#' (not a letter), 1..2
 
 std::vector<int> Surface::pickerView() const {
     std::vector<int> v;
+    if (pickMore_) {
+        for (size_t i = 0; i < moreNames_.size(); i++) v.push_back((int)i);
+        return v;
+    }
     for (size_t i = 0; i < scripts_.size(); i++) {
         const bool core = i < core_.size() && core_[i];
         if (core != pickExtra_) v.push_back((int)i);
     }
+    // by name, case-insensitively: scripts downloaded while running are appended to the list, not sorted into it
+    auto lower = [](std::string x) { for (auto &c : x) c = (char)std::tolower((unsigned char)c); return x; };
+    std::stable_sort(v.begin(), v.end(), [&](int a, int b) { return lower(scripts_[(size_t)a]) < lower(scripts_[(size_t)b]); });
     return v;
 }
 
 int Surface::pickerPerPage() const {
     const Layout &l = L(gridMode_);
-    return pickExtra_ ? l.pickCols * (l.pickRows - 1) : l.pickCols * l.pickRows - 1;   // strip row / EXTRA cell
+    if (strip()) return l.pickCols * (l.pickRows - 1);                         // strip row on top
+    return l.pickCols * l.pickRows - 1 - (moreNames_.empty() ? 0 : 1);        // EXTRA (and GET MORE) cells
 }
 
-// strip cell c: 0 = CORE (two units wide), 1 = '<', 2..28 = '#', A..Z, 29 = '>'
+// strip cell c: 0 = CORE (two units wide), 1 = '<', 2..28 = '#', A..Z, 29 = '>' (GET MORE: 2 = '>')
 Rect Surface::stripCell(int c) const {
     const Layout &l = L(gridMode_);
     const int u = (l.panel.a1 - l.panel.a0 - 2 * kPickGap) / kStripUnits;
@@ -380,12 +389,32 @@ Rect Surface::stripCell(int c) const {
     return {a0 + 2, l.panel.b0 + kPickGap, a0 + w - 2, l.panel.b0 + kPickGap + kStripH};
 }
 
+Rect Surface::moreStripCell() const {   // EXTRA's strip: MORE after '>' (opens GET MORE)
+    const Layout &l = L(gridMode_);
+    const int u = (l.panel.a1 - l.panel.a0 - 2 * kPickGap) / kStripUnits;
+    const int a0 = l.panel.a0 + kPickGap + 31 * u;
+    return {a0 + 2, l.panel.b0 + kPickGap, a0 + 3 * u - 2, l.panel.b0 + kPickGap + kStripH};
+}
+
+Rect Surface::getAllCell() const {   // GET MORE's strip: CORE < > [GET ALL] status
+    const Layout &l = L(gridMode_);
+    const int u = (l.panel.a1 - l.panel.a0 - 2 * kPickGap) / kStripUnits;
+    const int a0 = l.panel.a0 + kPickGap + 4 * u;
+    return {a0 + 2, l.panel.b0 + kPickGap, a0 + 6 * u - 2, l.panel.b0 + kPickGap + kStripH};
+}
+
 void Surface::pickerGeometry(int &top, int &rows, int &cw, int &ch) const {
     const Layout &l = L(gridMode_);
-    top = pickExtra_ ? l.panel.b0 + kPickGap + kStripH + kPickGap : l.panel.b0 + kPickGap;
-    rows = pickExtra_ ? l.pickRows - 1 : l.pickRows;
+    top = strip() ? l.panel.b0 + kPickGap + kStripH + kPickGap : l.panel.b0 + kPickGap;
+    rows = strip() ? l.pickRows - 1 : l.pickRows;
     cw = (l.panel.a1 - l.panel.a0 - (l.pickCols + 1) * kPickGap) / l.pickCols;
     ch = (l.panel.b1 - top - rows * kPickGap) / rows;
+}
+
+void Surface::setMore(const std::vector<std::string> &names, const std::vector<uint8_t> &states, const std::string &status) {
+    const bool changed = names != moreNames_ || states != moreStates_ || status != moreStatus_;
+    moreNames_ = names; moreStates_ = states; moreStatus_ = status;
+    if (changed && picker_ && visible_ && (pickMore_ || !pickExtra_)) drawPicker();
 }
 
 void Surface::drawPicker() {
@@ -394,7 +423,23 @@ void Surface::drawPicker() {
     const std::vector<int> view = pickerView();
     const int per = pickerPerPage(), pages = std::max(1, ((int)view.size() + per - 1) / per);
     pickPage_ = ((pickPage_ % pages) + pages) % pages;
-    if (pickExtra_) {
+    auto stripButton = [&](const Rect &r, const std::string &label, int scale, uint32_t bg, uint32_t fg) {
+        fill(r.a0, r.b0, r.a1, r.b1, bg);
+        if (r.a1 - r.a0 < 30 && scale == 3) scale = 2;
+        const int w = (int)label.size() * 6 * scale - scale;
+        drawText((r.a0 + r.a1) / 2 - w / 2, (r.b0 + r.b1) / 2 - (7 * scale) / 2, label, scale, fg);
+    };
+    if (pickMore_) {
+        stripButton(stripCell(0), "CORE", 2, 0xFF3A4A60, 0xFFE8F0F8);
+        stripButton(stripCell(1), "<", 3, kKeyUp, 0xFFB0B0B0);
+        stripButton(stripCell(2), ">", 3, kKeyUp, 0xFFB0B0B0);
+        stripButton(getAllCell(), "GET ALL", 2, 0xFF2E4A32, 0xFFE8F0F8);
+        const Rect g = getAllCell();
+        std::string s = moreStatus_;
+        const int room = (l.panel.a1 - kPickGap - (g.a1 + 16)) / 12;
+        if ((int)s.size() > room) s = s.substr(0, (size_t)std::max(0, room));
+        drawText(g.a1 + 16, (g.b0 + g.b1) / 2 - 7, s, 2, 0xFFB0B0B0);
+    } else if (pickExtra_) {
         bool has[27] = {}, onPage[27] = {};
         for (size_t k = 0; k < view.size(); k++) {
             const int c = letterOf(scripts_[(size_t)view[k]]);
@@ -402,18 +447,15 @@ void Surface::drawPicker() {
             if ((int)k / per == pickPage_) onPage[c] = true;
         }
         for (int c = 0; c < 30; c++) {
-            const Rect r = stripCell(c);
             std::string label; bool lit = false, avail = true; int scale = 3;
             if (c == 0) { label = "CORE"; scale = 2; }
             else if (c == 1) label = "<";
             else if (c == 29) label = ">";
             else { const int k = c - 2; label = k == 0 ? "#" : std::string(1, (char)('A' + k - 1)); avail = has[k]; lit = onPage[k]; }
-            fill(r.a0, r.b0, r.a1, r.b1, c == 0 ? 0xFF3A4A60 : lit ? 0xFF3A4A60 : kKeyUp);
-            if (r.a1 - r.a0 < 30 && scale == 3) scale = 2;
-            const int w = (int)label.size() * 6 * scale - scale;
-            drawText((r.a0 + r.a1) / 2 - w / 2, (r.b0 + r.b1) / 2 - (7 * scale) / 2, label, scale,
-                     !avail ? 0xFF4A4A4A : (lit || c == 0) ? 0xFFE8F0F8 : 0xFFB0B0B0);
+            stripButton(stripCell(c), label, scale, c == 0 ? 0xFF3A4A60 : lit ? 0xFF3A4A60 : kKeyUp,
+                        !avail ? 0xFF4A4A4A : (lit || c == 0) ? 0xFFE8F0F8 : 0xFFB0B0B0);
         }
+        if (!moreNames_.empty()) stripButton(moreStripCell(), "MORE", 2, 0xFF2E4A32, 0xFFE8F0F8);
     }
     int top, rows, cw, ch; pickerGeometry(top, rows, cw, ch);
     auto cellAt = [&](int slot, int &a, int &b) {
@@ -425,6 +467,21 @@ void Surface::drawPicker() {
         if (k >= (int)view.size()) break;
         const int i = view[(size_t)k];
         int a, b; cellAt(slot, a, b);
+        if (pickMore_) {   // name, and what a tap does: GET, ... (downloading), OK (there: tap to play), RETRY
+            const uint8_t st = (size_t)i < moreStates_.size() ? moreStates_[(size_t)i] : MoreAvailable;
+            const uint32_t bg = st == MoreInstalled ? 0xFF24402A : st == MoreBusy ? 0xFF3A4A60 : st == MoreFailed ? 0xFF5A2A2A : kKeyUp;
+            fill(a, b, a + cw, b + ch, kFrame);
+            fill(a + 2, b + 2, a + cw - 2, b + ch - 2, bg);
+            const std::string tag = st == MoreInstalled ? "OK" : st == MoreBusy ? "..." : st == MoreFailed ? "RETRY" : "GET";
+            const int tagW = (int)tag.size() * 12;
+            std::string name = moreNames_[(size_t)i];
+            int scale = 3;
+            if ((int)name.size() * 18 > cw - 36 - tagW) scale = 2;
+            if ((int)name.size() * 12 > cw - 36 - tagW) name = name.substr(0, (size_t)std::max(0, (cw - 36 - tagW) / 12));
+            drawText(a + 12, b + (ch - 7 * scale) / 2, name, scale, 0xFFD8D8D8);
+            drawText(a + cw - 12 - tagW, b + (ch - 14) / 2, tag, 2, st == MoreAvailable ? 0xFF8FD08F : 0xFFB0B0B0);
+            continue;
+        }
         const bool cur = i == current_;
         fill(a, b, a + cw, b + ch, cur ? kKeyDown : kFrame);
         if (!cur) fill(a + 2, b + 2, a + cw - 2, b + ch - 2, kKeyUp);
@@ -435,29 +492,43 @@ void Surface::drawPicker() {
         if ((int)name.size() * 12 > cw - 24) name = name.substr(0, (size_t)((cw - 24) / 12));
         drawText(a + 12, b + (ch - 7 * scale) / 2, name, scale, cur ? 0xFF101010 : 0xFFD8D8D8);
     }
-    if (!pickExtra_) {   // the last cell opens the extra scripts
+    if (!strip()) {   // the last cell opens the extra scripts, the one above it GET MORE
         int a, b; cellAt(l.pickCols * l.pickRows - 1, a, b);
         fill(a, b, a + cw, b + ch, 0xFF3A4A60);
         drawText(a + 12, b + (ch - 21) / 2, "EXTRA SCRIPTS >", 3, 0xFFE8F0F8);
+        if (!moreNames_.empty()) {
+            cellAt(l.pickCols * l.pickRows - 2, a, b);
+            fill(a, b, a + cw, b + ch, 0xFF2E4A32);
+            drawText(a + 12, b + (ch - 21) / 2, "GET MORE >", 3, 0xFFE8F0F8);
+        }
     } else if (pages > 1) {
         const std::string pg = std::to_string(pickPage_ + 1) + "/" + std::to_string(pages);
         drawText(l.panel.a1 - kPickGap - (int)pg.size() * 12, l.panel.b1 - 18, pg, 2, 0xFF7A7A7A);
     }
 }
 
-// script index under (a,b); kPrevPage / kNextPage / kLetter - k / kToCore / kToExtra for the controls; -1 for nothing
+// entry under (a,b): a script index (GET MORE: an entry index); kPrevPage / kNextPage / kLetter - k / kToCore /
+// kToExtra / kToMore / kGetAll for the controls; -1 for nothing
 int Surface::pickerIndexAt(int a, int b) const {
     const Layout &l = L(gridMode_);
     if (!l.panel.in(a, b)) return -1;
-    if (pickExtra_)
+    if (pickMore_) {
+        if (stripCell(0).in(a, b)) return kToCore;
+        if (stripCell(1).in(a, b)) return kPrevPage;
+        if (stripCell(2).in(a, b)) return kNextPage;
+        if (getAllCell().in(a, b)) return kGetAll;
+    } else if (pickExtra_) {
+        if (!moreNames_.empty() && moreStripCell().in(a, b)) return kToMore;
         for (int c = 0; c < 30; c++)
             if (stripCell(c).in(a, b)) return c == 0 ? kToCore : c == 1 ? kPrevPage : c == 29 ? kNextPage : kLetter - (c - 2);
+    }
     int top, rows, cw, ch; pickerGeometry(top, rows, cw, ch);
     if (b < top) return -1;
     const int col = (a - l.panel.a0 - kPickGap) / (cw + kPickGap), row = (b - top) / (ch + kPickGap);
     if (col < 0 || col >= l.pickCols || row < 0 || row >= rows) return -1;
     const int slot = col * rows + row;
-    if (!pickExtra_ && slot == l.pickCols * l.pickRows - 1) return kToExtra;
+    if (!strip() && slot == l.pickCols * l.pickRows - 1) return kToExtra;
+    if (!strip() && !moreNames_.empty() && slot == l.pickCols * l.pickRows - 2) return kToMore;
     const std::vector<int> view = pickerView();
     const int k = pickPage_ * pickerPerPage() + slot;
     return slot < pickerPerPage() && k < (int)view.size() ? view[(size_t)k] : -1;
@@ -471,6 +542,7 @@ bool Surface::pickerJump(int letter) {
 }
 
 void Surface::pickerOpenAtCurrent() {
+    pickMore_ = false;
     pickExtra_ = current_ >= 0 && current_ < (int)core_.size() && !core_[(size_t)current_];
     pickPage_ = 0;
     const std::vector<int> view = pickerView();
@@ -601,10 +673,12 @@ void Surface::contactDown(Touch &t, std::vector<Event> &events) {
         const int i = pickerIndexAt(a, b);
         if (i == kPrevPage) { pickPage_--; drawPicker(); }
         else if (i == kNextPage) { pickPage_++; drawPicker(); }
-        else if (i == kToCore) { pickExtra_ = false; pickPage_ = 0; drawPicker(); }
-        else if (i == kToExtra) { pickExtra_ = true; pickPage_ = 0; drawPicker(); }
+        else if (i == kToCore) { pickExtra_ = pickMore_ = false; pickPage_ = 0; drawPicker(); }
+        else if (i == kToExtra) { pickExtra_ = true; pickMore_ = false; pickPage_ = 0; drawPicker(); }
+        else if (i == kToMore) { pickMore_ = true; pickExtra_ = false; pickPage_ = 0; drawPicker(); }
+        else if (i == kGetAll) events.push_back({Event::Fetch, -1, 0});
         else if (i <= kLetter) { if (pickerJump(kLetter - i)) drawPicker(); }
-        else if (i >= 0) t.zone = 400 + i;   // chosen on release
+        else if (i >= 0) t.zone = (pickMore_ ? 1000 : 400) + i;   // chosen on release
         return;
     }
     if (help_) { if (l.panel.in(a, b)) { helpPage_++; drawHelp(); } return; }
@@ -618,7 +692,18 @@ void Surface::contactDown(Touch &t, std::vector<Event> &events) {
 void Surface::contactMove(Touch &, std::vector<Event> &) {}   // keys and pads act on down/up only
 
 void Surface::contactUp(Touch &t, std::vector<Event> &events) {
-    if (t.zone >= 400 && picker_) {
+    if (t.zone >= 1000) {   // GET MORE entry: norms downloads it (or plays it, when it is there); the list stays open
+        const int a = (2048 - t.y) * kA / 2048, b = t.x * 800 / 2048 - kTop;
+        const int i = t.zone - 1000;
+        if (picker_ && pickMore_ && pickerIndexAt(a, b) == i) {
+            events.push_back({Event::Fetch, i, 0});
+            if ((size_t)i < moreStates_.size() && moreStates_[(size_t)i] == MoreInstalled) {   // there: it gets played
+                picker_ = false;
+                drawScriptsButton();
+                drawPanelOrContent();
+            }
+        }
+    } else if (t.zone >= 400 && picker_) {
         const int a = (2048 - t.y) * kA / 2048, b = t.x * 800 / 2048 - kTop;
         if (pickerIndexAt(a, b) == t.zone - 400) {   // released on the same entry
             events.push_back({Event::Script, t.zone - 400, 0});
