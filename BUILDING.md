@@ -7,7 +7,7 @@ tools on macOS). The ARM builds use zig, which the fetch script installs into `.
 tools/upstream/fetch.sh                 # third-party sources at their pins (upstream.lock) and zig 0.17.1
 src/plugins/loopback/build.sh           # about a minute
 src/plugins/organelle/build.sh          # Pd Patch Host: builds libpd, runs every bundled patch on the desktop
-src/plugins/norns/build.sh              # Dustbin: builds scsynth once (several minutes), then the plugin
+src/plugins/norns/build.sh              # norms: builds scsynth once (several minutes), then the plugin
 ```
 
 Each build copies the SDK into a temporary folder (zig breaks on spaces in paths), builds the native test version and
@@ -18,7 +18,7 @@ the arm32/arm64 `.so`s, runs the SDK's `host_sim` test, and writes:
 
 `tools/release.sh` turns those into the release assets the OpenMPC catalogue reads.
 
-Tests: `src/plugins/norns/test/run_tests.sh` after a Dustbin build (script load, recording, screen server, project
+Tests: `src/plugins/norns/test/run_tests.sh` after a norms build (script load, recording, screen server, project
 state).
 
 ## Pins

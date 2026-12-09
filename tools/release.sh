@@ -6,7 +6,7 @@
 # with install.sh and mpc-plugin.json), checked with its catalog_check.py, plus the SDK zip itself.
 #
 #   tools/release.sh            all three plugins -> release/<id>-v<version>/
-#   tools/release.sh dustbin    one
+#   tools/release.sh norms    one
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OPENMPC_REPO=https://github.com/open-mpc/mpc-vst-plugins.git
@@ -40,9 +40,9 @@ PY
 }
 
 case "${1:-all}" in
-  dustbin) one dustbin norns ;;
+  norms) one norms norns ;;
   pd-patch-host) one pd-patch-host organelle ;;
   loopback) one loopback loopback ;;
-  all) one dustbin norns; one pd-patch-host organelle; one loopback loopback ;;
+  all) one norms norns; one pd-patch-host organelle; one loopback loopback ;;
   *) echo "unknown plugin $1" >&2; exit 1 ;;
 esac

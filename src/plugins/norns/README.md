@@ -1,4 +1,4 @@
-# norns / Dustbin (Milestone 3)
+# norns / norms (Milestone 3)
 
 The norns runtime (`src/nornsrt`: original norns `lua/` on Lua 5.3, native `_norns`, `src/cutd` softcut) as an MPC
 effect. The track's audio is norns' input; the output is norns' mix. Scripts come from the plugin's own norns home,
@@ -76,9 +76,9 @@ The output is clipped at full scale, as norns' converter does.
 Tests: `test/run_tests.sh` after `./build.sh` (Cranes record/loop through K2, Screen server with grid, project state
 through the chunk calls).
 
-GPL-3.0-or-later. Two editions from one source: `./build.sh` makes the public **Dustbin** (iridescence; `plugin.json`,
-`README.public.md`, the open-source scripts of `bundle-public.txt`, documents folder `MPC Documents/Dustbin`, home link
-`/tmp/dustbinhome`, MIDI client "Dustbin"); `EDITION=personal ./build.sh` the owner's "monome - VST - norns"
+GPL-3.0-or-later. Two editions from one source: `./build.sh` makes the public **norms** (iridescence; `plugin.json`,
+`README.public.md`, the open-source scripts of `bundle-public.txt`, documents folder `MPC Documents/norms`, home link
+`/tmp/normshome`, MIDI client "norms"); `EDITION=personal ./build.sh` the owner's "monome - VST - norns"
 (`plugin.personal.json`, into `build-personal/` and `dist-personal/`), never published under that name. Both editions
 link scripts found in `MPC Documents/<docs>/code/` into `dust/code` (0.19.3). In the personal edition: The scripts bundled for testing (Cranes, Barcode, Reels, Tunnels, oooooo, mlre, softcut-studies; since 0.5.1 the whole target list except Cheat Codes 2, whose `lib/nb` submodule is missing) are the
 authors' own, copied for personal use on the owner's device; most have no licence and must not be redistributed.

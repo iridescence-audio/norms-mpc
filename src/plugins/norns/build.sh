@@ -5,11 +5,11 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../.." && pwd)
 W=$(mktemp -d "${TMPDIR:-/tmp}/nrnsplug.XXXXXX")
-. "$HERE/../sdk_env.sh"   # EDITION (public: Dustbin | personal), the SDK copy in $W/sdk, FOLDER, SLUG
+. "$HERE/../sdk_env.sh"   # EDITION (public: norms | personal), the SDK copy in $W/sdk, FOLDER, SLUG
 P="$W/sdk/plugins/norns"; mkdir -p "$P/src/third_party" "$P/Content/home/dust/code" "$P/Content/home/dust/data" "$P/Content/home/dust/audio/tape" "$P/Content/home/norns"
 cp "$MANIFEST" "$P/plugin.json"
 if [ "$EDITION" = public ]; then
-  sed 's/"name": "NORNS"/"name": "DUSTBIN"/' "$HERE/ui.json" > "$P/ui.json"; readme_public "$P/README.md"
+  sed 's/"name": "NORNS"/"name": "NORMS"/' "$HERE/ui.json" > "$P/ui.json"; readme_public "$P/README.md"
 else
   cp "$HERE/ui.json" "$HERE/README.md" "$P/"
 fi

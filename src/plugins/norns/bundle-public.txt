@@ -1,4 +1,4 @@
-# Scripts bundled in the public build (Dustbin): the personal bundle's scripts whose repository carries an open-source
+# Scripts bundled in the public build (norms): the personal bundle's scripts whose repository carries an open-source
 # licence (MIT, GPL, Unlicense), every library they need included. Each keeps its LICENSE file in the plugin.
 # Left out: no licence (77), CC BY-NC-ND (shfts), or a needed or vendored library without one (nb, nest, cartographer).
 # <kind> <name>: cat = upstream/catalog (Lua/SC files), full = upstream/full (whole project), scripts = upstream/scripts.

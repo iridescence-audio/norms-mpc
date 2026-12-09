@@ -1,4 +1,4 @@
-# Dustbin
+# norms
 
 Runs norns scripts on an Akai MPC as an audio effect: the original norns Lua library, softcut, norns' reverb and
 compressor, and two SuperCollider engines (PolyPerc, MollyThePoly), in one plugin. The track's audio is the script's
@@ -11,7 +11,7 @@ Not affiliated with or endorsed by monome. norns is monome's; this plugin is an 
 
 ## Install
 
-From the OpenMPC catalogue (Plugin Manager or the site's download), or copy the folder `iridescence - VST - Dustbin`
+From the OpenMPC catalogue (Plugin Manager or the site's download), or copy the folder `iridescence - VST - norms`
 into `VST2 Plugins` on the MPC's drive and restart the MPC app. Load it as an insert effect on an audio track.
 
 ## Play
@@ -23,7 +23,7 @@ into `VST2 Plugins` on the MPC's drive and restart the MPC app. Load it as an in
 - **Screen** (off by default): starts a small web server on the MPC. Status shows a 6-digit code and port; open
   `http://<MPC address>:<port>/` on a phone or computer on the same network, enter the code, and you get norns'
   screen, keys, encoders and a grid.
-- **MIDI** (off by default): MIDI ports reach the script. A MIDI track whose output is "Dustbin" plays it too.
+- **MIDI** (off by default): MIDI ports reach the script. A MIDI track whose output is "norms" plays it too.
 - **Clock**: free, MPC tempo, or MPC tempo + transport. **Reverb**: off for a dry signal.
 - Script parameters, and the used part of the softcut buffers, are saved with the MPC project.
 
@@ -33,7 +33,7 @@ into `VST2 Plugins` on the MPC's drive and restart the MPC app. Load it as an in
 oooooo, abacus, tambla, u, Molly the Poly, loom, changes, arcologies and QUENCE.
 
 **Add your own:** copy a script's folder (as you would get it from GitHub or maiden, e.g. `cranes/` with
-`cranes.lua` inside) to `MPC Documents/Dustbin/code/` on the same drive, then reload the plugin. Scripts that need a
+`cranes.lua` inside) to `MPC Documents/norms/code/` on the same drive, then reload the plugin. Scripts that need a
 library installed separately (such as `nb`) need it in `code/` too.
 
 Not supported: crow, arc, norns mods, Ableton Link, SuperCollider engines other than PolyPerc and MollyThePoly,
@@ -41,9 +41,9 @@ and the norns system menu's WIFI/UPDATE pages.
 
 ## Files outside the plugin folder
 
-The plugin writes to `MPC Documents/Dustbin/` on its own drive: `code/` (your scripts), `tape/` (TAPE recordings,
+The plugin writes to `MPC Documents/norms/` on its own drive: `code/` (your scripts), `tape/` (TAPE recordings,
 also visible in the MPC's browser) and `data/` (script data and presets). A plugin update keeps them. It also makes
-a link `/tmp/dustbinhome` at each start.
+a link `/tmp/normshome` at each start.
 
 ## Source and licence
 

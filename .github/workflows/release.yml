@@ -1,17 +1,17 @@
-# Build, test and publish one plugin's release from a tag: dustbin-vX.Y.Z, pd-patch-host-vX.Y.Z or loopback-vX.Y.Z.
+# Build, test and publish one plugin's release from a tag: norms-vX.Y.Z, pd-patch-host-vX.Y.Z or loopback-vX.Y.Z.
 # The tag's version must equal the plugin's plugin.json version. Run by hand (workflow_dispatch) to build and check
 # without publishing; the zips are then kept as the run's artifacts.
 name: release
 
 on:
   push:
-    tags: ['dustbin-v*', 'pd-patch-host-v*', 'loopback-v*']
+    tags: ['norms-v*', 'pd-patch-host-v*', 'loopback-v*']
   workflow_dispatch:
     inputs:
       plugin:
-        description: 'dustbin, pd-patch-host or loopback'
+        description: 'norms, pd-patch-host or loopback'
         required: true
-        default: dustbin
+        default: norms
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ jobs:
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then id=${GITHUB_REF_NAME%-v*}; else id=$INPUT_PLUGIN; fi
           case "$id" in
-            dustbin) dir=norns ;; pd-patch-host) dir=organelle ;; loopback) dir=loopback ;;
+            norms) dir=norns ;; pd-patch-host) dir=organelle ;; loopback) dir=loopback ;;
             *) echo "unknown plugin '$id'"; exit 1 ;;
           esac
           ver=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "src/plugins/$dir/plugin.json")
@@ -56,7 +56,7 @@ jobs:
         run: src/plugins/${{ steps.p.outputs.dir }}/build.sh
 
       - name: Test
-        if: steps.p.outputs.id == 'dustbin'
+        if: steps.p.outputs.id == 'norms'
         run: src/plugins/norns/test/run_tests.sh
 
       - name: Release assets (OpenMPC converter and catalogue check)

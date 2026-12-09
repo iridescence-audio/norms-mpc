@@ -29,7 +29,7 @@
 //            multi-touch. It is drawn on a spare display plane only while the SURFACE page is open. One instance
 //            per MPC can own it.
 //   Files    TAPE recordings and script data (psets, sessions) are kept in <drive>/MPC Documents/<docs>/{tape,data}
-//            (<docs> = norns, or Dustbin in the public build), outside the plugin folder that an update replaces
+//            (<docs> = norns, or norms in the public build), outside the plugin folder that an update replaces
 //            (dust/audio/tape and dust/data link there). Scripts the user adds go in <docs>/code (linkUserScripts).
 //   Clock    free by default: norns keeps its own clock (as on a norns). "MPC tempo": norns' clock source becomes
 //            "link", fed by the MPC: tempo and bar position follow the MPC, beat-locked waits (clock.sync) line up
@@ -73,15 +73,15 @@
 #endif
 #include <vector>
 
-// Edition. The public build (EDITION_PUBLIC=1, build.sh's default) is "Dustbin" by iridescence, listed on the
+// Edition. The public build (EDITION_PUBLIC=1, build.sh's default) is "norms" by iridescence, listed on the
 // open-mpc catalogue; the personal build (EDITION=personal) keeps the identity existing projects were saved with.
 // Each edition has its own uid, home link, documents folder and MIDI client, so both can sit on one MPC.
 #ifndef EDITION_PUBLIC
 #define EDITION_PUBLIC 0
 #endif
 #if EDITION_PUBLIC
-static constexpr char kPluginName[] = "Dustbin", kVendor[] = "iridescence", kDocsDir[] = "Dustbin", kSeqClient[] = "Dustbin";
-#define NORNS_UID MPC_FOURCC('I', 'r', 'D', 'b')
+static constexpr char kPluginName[] = "norms", kVendor[] = "iridescence", kDocsDir[] = "norms", kSeqClient[] = "norms";
+#define NORNS_UID MPC_FOURCC('I', 'r', 'N', 'm')
 #else
 static constexpr char kPluginName[] = "norns", kVendor[] = "monome", kDocsDir[] = "norns", kSeqClient[] = "norns";
 #define NORNS_UID MPC_FOURCC('N', 'r', 'N', 's')
@@ -90,7 +90,7 @@ static constexpr char kPluginName[] = "norns", kVendor[] = "monome", kDocsDir[] 
 #if defined(__linux__)
 // the norns home as Lua sees it on the MPC (see Norns::cleanHome): no Lua pattern characters, no spaces
 #if EDITION_PUBLIC
-static constexpr char kNornsCleanHome[] = "/tmp/dustbinhome";
+static constexpr char kNornsCleanHome[] = "/tmp/normshome";
 #else
 static constexpr char kNornsCleanHome[] = "/tmp/nornshome";
 #endif

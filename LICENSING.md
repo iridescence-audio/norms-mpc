@@ -61,15 +61,15 @@ include the complete corresponding source (or a written offer) and all notices.
 
 ## 5. The public edition (2026-12-08)
 
-The plugins are published as **Dustbin** (norns), **Pd Patch Host** (Organelle) and **Loopback**, by
+The plugins are published as **norms** (norns), **Pd Patch Host** (Organelle) and **Loopback**, by
 **iridescence**, on the OpenMPC catalogue, from a public repository exported by `tools/export-public.sh` (no
 personal edition, device log, platform handbook, analysis data or help text paraphrased from unlicensed scripts).
 
-- One source, two editions: `build.sh` makes the public edition (`plugin.json`, `EDITION_PUBLIC=1`: own uids `IrDb`,
+- One source, two editions: `build.sh` makes the public edition (`plugin.json`, `EDITION_PUBLIC=1`: own uids `IrNm`,
   `IrPd`, `IrLb`, documents folders, /tmp links and MIDI names, so both editions can sit on one MPC);
   `EDITION=personal build.sh` makes the owner's (`plugin.personal.json`, old names and uids, into `build-personal/`,
   `dist-personal/`). Personal zips are never published.
-- Dustbin bundles only the scripts in `src/plugins/norns/bundle-public.txt`: repositories with MIT, GPL or Unlicense
+- norms bundles only the scripts in `src/plugins/norns/bundle-public.txt`: repositories with MIT, GPL or Unlicense
   licences whose libraries are licensed too (37). Left out: no licence; CC BY-NC-ND (shfts); `nb`, `nest` and
   `cartographer` have no licence, so scripts that need or vendor them (hs010, thorns, tetra, mosaic, wrms,
   dreamsequence, muses) are out. Each bundled folder keeps its LICENSE (the build fails otherwise).

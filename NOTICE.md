@@ -1,6 +1,6 @@
 # Notices
 
-The plugins in this repository (Dustbin, Pd Patch Host, Loopback) are licensed GPL-3.0-or-later (`LICENSE`). They
+The plugins in this repository (norms, Pd Patch Host, Loopback) are licensed GPL-3.0-or-later (`LICENSE`). They
 compile in, or ship, the following third-party work. Each licence's text travels with the code: in this repository
 where the code is tracked here, in the fetched source (`tools/upstream/fetch.sh`, pins in `tools/upstream/upstream.lock`)
 otherwise, and inside the release zips where content is bundled.
@@ -40,7 +40,7 @@ to describe what the software is compatible with.
 
 | Content | Plugin | Licence |
 |---|---|---|
-| norns fonts `norns.ttf` (GPL-3.0), Roboto (Apache-2.0), Bitstream Vera (Bitstream licence); notices copied | Dustbin | as stated; `basis33`, `liquid`, `Particle` have no notice and are not shipped |
-| 37 norns scripts (`src/plugins/norns/bundle-public.txt`) | Dustbin | each its own MIT, GPL-3.0 or Unlicense, its `LICENSE` kept in its folder |
+| norns fonts `norns.ttf` (GPL-3.0), Roboto (Apache-2.0), Bitstream Vera (Bitstream licence); notices copied | norms | as stated; `basis33`, `liquid`, `Particle` have no notice and are not shipped |
+| 37 norns scripts (`src/plugins/norns/bundle-public.txt`) | norms | each its own MIT, GPL-3.0 or Unlicense, its `LICENSE` kept in its folder |
 | 100 Organelle patches (those with a licence file) | Pd Patch Host | each its own BSD-3-Clause or GPL, its `LICENSE.txt` kept in its folder |
 | Pure Data `extra/` abstractions | Pd Patch Host | BSD-3-Clause |

@@ -39,5 +39,5 @@ sdk_copy_out() {   # <sdk plugin dir>: the build tree and zip to OUT_BUILD / OUT
 }
 SLUG=$(python3 -c 'import json, re, sys; print(re.sub(r"[^a-z0-9]", "-", json.load(open(sys.argv[1]))["name"].lower()))' "$MANIFEST")
 # the public repository the release READMEs point to (owner/name)
-PUBLIC_REPO=${PUBLIC_REPO:-$(cat "$ROOT/tools/public-repo.txt" 2>/dev/null || echo "iridescence-audio/dustbin-mpc")}
+PUBLIC_REPO=${PUBLIC_REPO:-$(cat "$ROOT/tools/public-repo.txt" 2>/dev/null || echo "iridescence-audio/norms-mpc")}
 readme_public() { sed "s#@REPO@#$PUBLIC_REPO#g" "$HERE/README.public.md" > "$1"; }

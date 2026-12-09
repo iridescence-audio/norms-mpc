@@ -1,10 +1,10 @@
-# Dustbin, Pd Patch Host and Loopback for the Akai MPC
+# norms, Pd Patch Host and Loopback for the Akai MPC
 
 Three MPC plugins (VST2, built with Akai's MPC plugin SDK), from a project that ports norns' software to the MPC:
 
 | Plugin | What it does | Version |
 |---|---|---|
-| **Dustbin** | Runs norns scripts as an audio effect: the original norns Lua library, softcut, norns' reverb and compressor, PolyPerc and MollyThePoly engines, a touch surface with a 16x8 grid on the MPC's screen, MIDI, and a browser screen. 37 open-source scripts included. | 0.19.3 |
+| **norms** | Runs norns scripts as an audio effect: the original norns Lua library, softcut, norns' reverb and compressor, PolyPerc and MollyThePoly engines, a touch surface with a 16x8 grid on the MPC's screen, MIDI, and a browser screen. 37 open-source scripts included. | 0.19.3 |
 | **Pd Patch Host** | Runs Organelle-format Pure Data patches as an audio effect (libpd), with the instrument's panel on the MPC's touchscreen. 100 open-source patches included. | 0.1.2 |
 | **Loopback** | Internal resampling: an audio track records the MPC's own Main or Out 3/4, 5/6. | 1.0.0 |
 
@@ -38,7 +38,7 @@ each plugin's `build.sh` builds and tests it and makes the SDK zip.
 | `ARCHITECTURE.md`, `COMPATIBILITY.md`, `BENCHMARKS.md`, `ORGANELLE.md`, `ROADMAP.md`, `RESEARCH.md`, `LICENSING.md` | how it works, what runs, how fast, what's next, the research behind it, and the licence map |
 
 The documents were written during development and still name the plugins by their working names ("norns plugin",
-"Organelle plugin"); the public builds are Dustbin and Pd Patch Host. A build also has a personal edition for the
+"Organelle plugin"); the public builds are norms and Pd Patch Host. A build also has a personal edition for the
 original author's own device, which this repository does not include. They also refer to `MPC-PLATFORM-HANDBOOK.md`
 (MPC platform notes) and `DEVICE-PLAN.md` (the device test log), which are not published yet.
 
