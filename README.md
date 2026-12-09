@@ -4,9 +4,9 @@ Three MPC plugins (VST2, built with Akai's MPC plugin SDK), from a project that 
 
 | Plugin | What it does | Version |
 |---|---|---|
-| **norms** | Runs norns scripts as an audio effect: the original norns Lua library, softcut, norns' reverb and compressor, PolyPerc and MollyThePoly engines, a touch surface with a 16x8 grid on the MPC's screen, MIDI, and a browser screen. 37 open-source scripts included. | 0.19.3 |
-| **Pd Patch Host** | Runs Organelle-format Pure Data patches as an audio effect (libpd), with the instrument's panel on the MPC's touchscreen. 100 open-source patches included. | 0.1.2 |
-| **Loopback** | Internal resampling: an audio track records the MPC's own Main or Out 3/4, 5/6. | 1.0.0 |
+| **norms** | Runs norns scripts as an audio effect: the original norns Lua library, softcut, norns' reverb and compressor, PolyPerc and MollyThePoly engines, a touch surface with a 16x8 grid on the MPC's screen, MIDI, and a browser screen. 37 open-source scripts included. | 0.19.4 |
+| **Pd Patch Host** | Runs Organelle-format Pure Data patches as an audio effect (libpd), with the instrument's panel on the MPC's touchscreen. 100 open-source patches included. | 0.1.3 |
+| **Loopback** | Internal resampling: an audio track records the MPC's own Main or Out 3/4, 5/6. | 1.0.1 |
 
 **Tested on an MPC Live II with MPC OS 3.10.1 only.** Each plugin's `README.public.md` (the README in its release
 zip) explains its controls and what it writes outside its folder.

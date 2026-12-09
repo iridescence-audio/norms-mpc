@@ -1,0 +1,45 @@
+--- a/abacus.lua	2026-12-09 01:58:01
++++ b/abacus.lua	2026-12-09 01:58:01
+@@ -136,6 +136,10 @@
+   end
+   table.sort(files)
+   table.sort(previous_files)
++  -- norms: the Amen break demo sample is not included (it is someone else's recording); until a sample is loaded,
++  -- redraw() explains how to load your own (abacus_no_sample, abacus_have_files)
++  abacus_no_sample=true
++  abacus_have_files=#files>0
+   print(files[1])
+   local chosen_file=''
+   for i,f in ipairs(files_fullpath) do
+@@ -587,6 +591,8 @@
+ --
+ function load_sample(filename)
+   -- load file
++  if filename==nil or filename=='' or not util.file_exists(filename) then return end
++  abacus_no_sample=false
+   up.filename=filename
+   up.length,up.rate=load_file(filename)
+   softcut.loop_start(1,0)
+@@ -778,6 +784,22 @@
+ function redraw()
+   us.update_ui=false
+   screen.clear()
++
++  -- norms: no sample yet (the original's Amen break demo is not included)
++  if abacus_no_sample then
++    screen.level(15)
++    screen.move(64,10)
++    screen.text_center("abacus needs a sample")
++    screen.level(6)
++    local lines=abacus_have_files and {"PARAMS > save/load:","choose sample, then","load sample"} or
++      {"copy a WAV into","MPC Documents/norms/tape","then reload abacus"}
++    for i,l in ipairs(lines) do
++      screen.move(64,24+i*10)
++      screen.text_center(l)
++    end
++    screen.update()
++    return
++  end
+ 
+   -- check shift
+   local shift_amount=0

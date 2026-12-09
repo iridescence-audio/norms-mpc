@@ -60,6 +60,7 @@ if [ "$EDITION" = public ]; then
 # public: only scripts with an open-source licence, each with its LICENSE (bundle-public.txt; pins in upstream.lock)
 grep -v '^#' "$HERE/bundle-public.txt" | while read -r kind name _; do
   [ -n "$kind" ] || continue
+  [ "$kind" = drop ] && continue
   case "$kind" in cat) src="$ROOT/upstream/catalog/$name";; full) src="$ROOT/upstream/full/$name";; scripts) src="$ROOT/upstream/scripts/$name";;
     *) echo "bundle-public.txt: unknown kind $kind" >&2; exit 1;; esac
   [ -d "$src" ] || { echo "missing ${src#$ROOT/} (run tools/upstream/fetch.sh)" >&2; exit 1; }
@@ -67,6 +68,16 @@ grep -v '^#' "$HERE/bundle-public.txt" | while read -r kind name _; do
   rsync -a --exclude .git --exclude .github --exclude .DS_Store --exclude tests/ --exclude /docs/ --exclude /images/ \
     --exclude .rev.txt --exclude .tree.txt "$src/" "$dst/"
   ls "$dst" | grep -q -i -E '^(licen[cs]e|copying)' || { echo "$name: no licence file in the bundle" >&2; exit 1; }
+  # our changes to a bundled script (patches/<folder>.diff, explained in patches/<folder>.txt, copied as NORMS.txt)
+  if [ -f "$HERE/patches/${name#*__}.diff" ]; then
+    patch -s -p1 -d "$dst" < "$HERE/patches/${name#*__}.diff" || { echo "${name#*__}: patch failed" >&2; exit 1; }
+    cp "$HERE/patches/${name#*__}.txt" "$dst/NORMS.txt"
+  fi
+done || exit 1
+# files left out of bundled scripts ("drop <folder>/<path>" in bundle-public.txt): other people's recordings and the like
+grep '^drop ' "$HERE/bundle-public.txt" | while read -r _ f _; do
+  [ -e "$P/Content/home/dust/code/$f" ] || { echo "drop $f: not in the bundle" >&2; exit 1; }
+  rm -rf "$P/Content/home/dust/code/$f"
 done || exit 1
 else
 for s in cranes oooooo barcode reels tunnels mlre; do rsync -a --exclude .git "$ROOT/upstream/scripts/$s" "$P/Content/home/dust/code/"; done
@@ -90,6 +101,7 @@ done
 # curated help, for the bundled scripts only ('/' in names as '_')
 mkdir -p "$P/Content/home/nornsrt-help"
 for h in "$HERE"/help/*.txt; do b=$(basename "$h" .txt); [ -d "$P/Content/home/dust/code/${b%%_*}" ] && cp "$h" "$P/Content/home/nornsrt-help/"; done
+if [ "$EDITION" = public ]; then licence_public "$P"; fi
 cd "$W/sdk" && python3 tools/build.py plugins/norns $EDITION_DEFINE --define LUA_COMPAT_5_2=1 --define LUA_USE_POSIX=1 --define NORNSRT_LUA_CPP=1 ${BUILD_ARGS:-}
 # on/off parameters whose value text is a status ("starting", "off (3 ports)") are dumped as 2-way choices, which
 # gen_ui draws as two segment buttons; mark them bool again and regenerate, so they get the pill toggle (which still

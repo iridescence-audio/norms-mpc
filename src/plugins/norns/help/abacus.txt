@@ -1,0 +1,22 @@
+ABACUS - QUICK REFERENCE  (from the abacus README, @schollz)
+splice a sample into up to 26 pieces (a-z), pattern them, chain the patterns
+
+FIRST: LOAD A SAMPLE (norms has no demo sample)
+The original's demo, the Amen break, is someone else's recording and can't
+be included. Until a sample is loaded the screen says what to do:
+1. copy a WAV into MPC Documents/norms/tape (e.g. a loop you resampled)
+2. reload abacus (pick it again in Script)
+3. PARAMS > save/load: choose sample, then load sample
+
+K1+E1: change mode (sample / pattern / chain)
+
+SAMPLE MODE
+E1: choose splice   E2/E3: move its start / end
+K2: zoom   K3: play splice   K1+K3: start/stop the chain
+
+PATTERN MODE
+E1: choose pattern   E2: choose splice   E3: move in the pattern
+K2: place   K3: play splice   K1+K2: erase position   K1+K3: play pattern
+
+CHAIN MODE
+E2: position in the chain   E3: choose pattern   K2/K3: effects

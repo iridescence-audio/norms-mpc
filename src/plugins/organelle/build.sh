@@ -47,6 +47,7 @@ rsync -a --exclude .git --exclude '*.pd_linux' --exclude '*.pd_darwin' --exclude
   --exclude '/README.md' "$U/Organelle_Patches/" "$P/Content/patches/"
 cp "$O/oled/LICENSE.organelle" "$P/Content/LICENSE.critterandguitari.txt"
 cp "$U/libpd/LICENSE.txt" "$P/Content/LICENSE.libpd.txt"; cp "$U/libpd/pure-data/LICENSE.txt" "$P/Content/LICENSE.pure-data.txt"
+if [ "$EDITION" = public ]; then licence_public "$P"; fi
 if [ "$EDITION" = public ]; then   # only patches that carry a licence file (100 of the 108: BSD or GPL)
   find "$P/Content/patches" -name main.pd | while read -r m; do
     d=$(dirname "$m"); ls "$d" | grep -q -i -E '^(licen[cs]e|copying)' || rm -rf "$d"

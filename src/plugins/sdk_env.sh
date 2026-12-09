@@ -41,3 +41,12 @@ SLUG=$(python3 -c 'import json, re, sys; print(re.sub(r"[^a-z0-9]", "-", json.lo
 # the public repository the release READMEs point to (owner/name)
 PUBLIC_REPO=${PUBLIC_REPO:-$(cat "$ROOT/tools/public-repo.txt" 2>/dev/null || echo "iridescence-audio/norms-mpc")}
 readme_public() { sed "s#@REPO@#$PUBLIC_REPO#g" "$HERE/README.public.md" > "$1"; }
+# public edition: the GPL text, the third-party notices and the README inside the plugin folder (Content/), so they
+# travel with the binary in every zip (the catalogue's zips hold only the plugin folder). Works in this repository
+# (tools/public/NOTICE.md) and in the exported public one (NOTICE.md at the root).
+licence_public() {   # <plugin source dir in the SDK copy>
+  mkdir -p "$1/Content"
+  cp "$ROOT/src/softcut-lib/LICENSE.txt" "$1/Content/LICENSE.txt"
+  if [ -f "$ROOT/NOTICE.md" ]; then cp "$ROOT/NOTICE.md" "$1/Content/NOTICE.md"; else cp "$ROOT/tools/public/NOTICE.md" "$1/Content/NOTICE.md"; fi
+  readme_public "$1/Content/README.md"
+}

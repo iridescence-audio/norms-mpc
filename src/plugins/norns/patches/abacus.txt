@@ -1,0 +1,15 @@
+abacus in norms
+===============
+
+This copy of abacus (by Zack Scholl, MIT licence, see LICENSE) is changed in one way for norms:
+
+The original comes with a demo sample, the Amen break, and a saved pattern for it. The Amen break is a recording
+by The Winstons that the script's licence doesn't cover, so norms can't include it. Instead, until you load a
+sample, abacus shows on its screen how to load one:
+
+1. Copy a WAV file into "MPC Documents/norms/tape" on the drive norms is installed on
+   (for example a drum loop you resampled on the MPC).
+2. Reload abacus (pick it again in Script).
+3. In PARAMS > save/load: "choose sample", then "load sample".
+
+The change is in src/plugins/norns/patches/abacus.diff in the norms source repository.

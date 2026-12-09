@@ -36,6 +36,9 @@ oooooo, abacus, tambla, u, Molly the Poly, loom, changes, arcologies and QUENCE.
 `cranes.lua` inside) to `MPC Documents/norms/code/` on the same drive, then reload the plugin. Scripts that need a
 library installed separately (such as `nb`) need it in `code/` too.
 
+**abacus** comes without its original demo sample (the Amen break is someone else's recording): copy a WAV into
+`MPC Documents/norms/tape`, reload abacus, then PARAMS > save/load > choose sample, load sample. Its screen and HELP say so.
+
 **More scripts (Cranes, mlre, Reels, Tunnels, awake, mosaic, n.kria and others):** their authors haven't given
 them a licence, so they can't come with norms, but `tools/get-scripts.sh` in https://github.com/@REPO@ downloads 85
 tested ones from their authors for your own use, ready to copy into `code/`.

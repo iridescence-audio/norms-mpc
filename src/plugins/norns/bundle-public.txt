@@ -40,3 +40,7 @@ full    northern-information__u             # GPL
 full    schollz__abacus                     # MIT
 scripts oooooo                              # MIT
 scripts barcode                             # MIT
+
+# Left out of bundled scripts: abacus's demo is the Amen break (The Winstons' recording, not covered by the script's
+# MIT licence) and a saved pattern for it. patches/abacus.diff makes abacus say on its screen how to load your own.
+drop abacus/sounds
