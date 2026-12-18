@@ -48,7 +48,8 @@ with norms (`Content/getmore/get-more.tsv`) and refused if it differs. They are 
 `tools/get-scripts.sh` in https://github.com/@REPO@ fetches the same scripts on a computer.
 
 Not supported: crow, arc, norns mods, Ableton Link, SuperCollider engines other than PolyPerc and MollyThePoly,
-and the norns system menu's WIFI/UPDATE pages.
+and the norns system menu's WIFI/UPDATE pages. A script that needs another engine (Timber, Passersby, ...) doesn't
+start: its screen says `error: no engine <name>`, and Status names the missing engine.
 
 ## Files outside the plugin folder
 

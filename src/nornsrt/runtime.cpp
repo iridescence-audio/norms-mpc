@@ -811,6 +811,15 @@ PRIM(report_engines) {
     });
     return 0;
 }
+// a problem with the script that is not a Lua error (a missing engine): counted and shown like one
+PRIM(nornsrt_problem) {
+    Runtime *r = rt(L);
+    r->lastError_ = luaL_checkstring(L, 1);
+    r->errors_++;
+    if (r->opt_.log) std::fprintf(r->opt_.log, "### %s\n", r->lastError_.c_str());
+    return 0;
+}
+
 PRIM(load_engine) {
     TRACE("load_engine");
     Runtime *r = rt(L);
@@ -1415,7 +1424,7 @@ void Runtime::registerPrimitives() {
     reg("clock_get_time_beats", p_clock_get_time_beats); reg("clock_get_tempo", p_clock_get_tempo); reg("get_time", p_get_time);
     reg("start_poll", p_start_poll); reg("stop_poll", p_stop_poll); reg("set_poll_time", p_set_poll_time);
     reg("request_poll_value", p_request_poll_value);
-    reg("report_engines", p_report_engines); reg("load_engine", p_load_engine); reg("free_engine", p_free_engine);
+    reg("report_engines", p_report_engines); reg("load_engine", p_load_engine); reg("nornsrt_problem", p_nornsrt_problem); reg("free_engine", p_free_engine);
     reg("send_command", p_send_command);
     reg("execute", p_execute); reg("system_cmd", p_system_cmd); reg("system_glob", p_system_glob);
     reg("sound_file_inspect", p_sound_file_inspect); reg("platform", p_platform);
@@ -1565,6 +1574,16 @@ bool Runtime::boot() {
         if (!runString("require('core/norns')", "=norns")) return false;
         if (!runString("_startup()", "=startup")) return false;
         if (!runString("_post_startup()", "=post_startup")) return false;
+        // a script that asks for an engine this port doesn't have: norns says "missing <name>, try SYSTEM > RESTART",
+        // which can't help here. Say which engine is missing instead, and report it (the plugin's status line)
+        if (!runString("do local se = norns.scripterror; norns.scripterror = function(msg)\n"
+                       "  if type(msg) == 'string' and msg:sub(1, 8) == 'missing ' then\n"
+                       "    local e = msg:sub(9)\n"
+                       "    _norns.nornsrt_problem('no ' .. e .. ' engine in this port')\n"
+                       "    return se('no engine ' .. e)\n"
+                       "  end\n"
+                       "  return se(msg)\n"
+                       "end end", "=missing_engine")) return false;
         // softcut.BUFFER_SIZE is norns' buffer (2^24 frames at 48 kHz, 349.5 s); ours is per runtime (often shorter):
         // scripts that size their loops from it get the real length, not a region past the end
         {

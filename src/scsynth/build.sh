@@ -48,6 +48,12 @@ for f in $SRCS; do
     *) CXX -c -std=c++20 $CFLAGS "$f" -o "$b" ;;
   esac
 done
-ar rcs "$W/libsch.a" "$O"/*.o 2>/dev/null || "$ZIGPY" -m ziglang ar rcs "$W/libsch.a" "$O"/*.o
+# ARM objects are ELF: archive them with zig's ar (llvm-ar), which writes the ELF symbol index. Apple's ar cannot read
+# ELF and writes an empty index, and the plugin link then left every libsch symbol undefined (norms 0.19.4-0.20.0 and
+# Pd Patch Host 0.1.3 as built by the release workflow; issue #1). The desktop target is Mach-O: the system ar.
+case "$TARGET" in
+  arm|arm32|arm64) "$ZIGPY" -m ziglang ar rcs "$W/libsch.a" "$O"/*.o ;;
+  *) ar rcs "$W/libsch.a" "$O"/*.o ;;
+esac
 [ -n "${OUT:-}" ] && mkdir -p "$(dirname "$OUT")" && cp "$W/libsch.a" "$OUT"
 echo "$W"

@@ -153,6 +153,12 @@ for f in $SRCS; do n=$((n + 1)); CC -c $CFLAGS "$f" -o "$O/$n-$(basename "$f" .c
 nsrc=$(for f in $SRCS; do echo x; done | wc -l); nobj=$(ls "$O" | wc -l)
 [ "$nsrc" -eq "$nobj" ] || { echo "pdlib: $nobj of $nsrc sources compiled (see the errors above)" >&2; exit 1; }
 rm -f "$W/libpd.a"
-ar rcs "$W/libpd.a" "$O"/*.o 2>/dev/null || "$ZIGPY" -m ziglang ar rcs "$W/libpd.a" "$O"/*.o
+# ARM objects are ELF: archive them with zig's ar (llvm-ar), which writes the ELF symbol index. Apple's ar cannot read
+# ELF and writes an empty index, and the plugin link then left every libpd symbol undefined (norms 0.19.4-0.20.0 and
+# Pd Patch Host 0.1.3 as built by the release workflow; issue #1). The desktop target is Mach-O: the system ar.
+case "$TARGET" in
+  arm|arm32|arm64) "$ZIGPY" -m ziglang ar rcs "$W/libpd.a" "$O"/*.o ;;
+  *) ar rcs "$W/libpd.a" "$O"/*.o ;;
+esac
 [ -n "${OUT:-}" ] && mkdir -p "$(dirname "$OUT")" && cp "$W/libpd.a" "$OUT"
 echo "$W"

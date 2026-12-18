@@ -18,6 +18,17 @@ FOLDER=$(python3 -c 'import json, sys; m = json.load(open(sys.argv[1])); print("
 echo "edition: $EDITION ($FOLDER)"
 
 cp -R "$SDK" "$W/sdk"
+# ARM links fail on any symbol nothing defines (-z defs). A shared library may otherwise link with symbols missing, and
+# the MPC then refuses to load it without a word in its log ("Attempting to load VST" and nothing after): that is how
+# norms 0.19.4-0.20.0 and Pd Patch Host 0.1.3 shipped without libsch / libpd (issue #1).
+python3 - "$W/sdk/tools/build.py" <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+a = '        flags = ["-Wl,--gc-sections"]\n        if not self.args.debug:\n            flags.append("-Wl,-s")\n'
+assert a in s, "SDK build.py: link_flags_arm changed"
+s = s.replace(a, '        flags = ["-Wl,--gc-sections", "-Wl,-z,defs"]\n        if not self.args.debug:\n            flags.append("-Wl,-s")\n', 1)
+open(p, 'w').write(s)
+PY
 rm -rf "$W/sdk/.sdk-tools"; mkdir -p "$W/sdk/.sdk-tools"
 ZENV=${ZENV:-"$ROOT/.cache/zigenv"}
 [ -d "$ZENV" ] && ln -s "$ZENV" "$W/sdk/.sdk-tools/zigenv"
